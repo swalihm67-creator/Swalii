@@ -6,20 +6,17 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>Swalii Editing App</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+Malayalam:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0a0b0e; --panel:#14161c; --panel2:#1a1d25; --line:#262b36;
-    --text:#f4f6f8; --muted:#9aa3b2; --accent:#c9f24e; --accent-ink:#161a08;
+    --bg:#0e0e10; --panel:#17171a; --panel2:#222227; --line:#2c2c32;
+    --text:#f4f6f8; --muted:#a7adb8; --accent:#1ec8dc; --accent-ink:#04252b;
     --danger:#ff7a6b; --radius:18px; --ratio:0.5625;
     --bottom-pad:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{background:var(--bg);color:var(--text);
-    font-family:"Manrope",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Malayalam",sans-serif;
     padding-bottom:var(--bottom-pad)}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer}
@@ -28,7 +25,7 @@
   [hidden]{display:none !important}
 
   .toolbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;
-    padding:10px 14px;background:rgba(10,11,14,.92);backdrop-filter:blur(14px);
+    padding:10px 14px;background:#101012;
     border-bottom:1px solid var(--line)}
   .brand{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
   .brand-mark{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--accent-ink);
@@ -53,7 +50,7 @@
   .panel-left{grid-area:left}.panel-right{grid-area:right}
   .stage{position:relative;margin:0 auto;width:min(100%,calc(44dvh * var(--ratio)));
     aspect-ratio:var(--ratio);border-radius:22px;overflow:hidden;background:#000;
-    border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+    border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45)}
   .stage.dragover{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
   #canvas{width:100%;height:100%;display:block;background:
     radial-gradient(120% 90% at 20% 0%,#2c3550 0%,transparent 55%),
@@ -151,7 +148,7 @@
   .filter-btn[aria-pressed="true"] .tile-cat{color:var(--accent)}
   /* generated picture preview: same little scene on every tile, so looks compare fairly */
   .thumb{position:relative;height:66px;border-radius:10px;overflow:hidden;background:#1c2b4a;flex:none}
-  .thumb .scene{position:absolute;inset:-12%;will-change:transform,filter;
+  .thumb .scene{position:absolute;inset:-12%;
     background:
       radial-gradient(circle at 72% 26%,#fff7d6 0 9%,#ffd166 10% 15%,rgba(255,209,102,0) 27%),
       linear-gradient(180deg,#5db9f5 0%,#a8dcff 34%,#ffe3ae 57%,#ff9e6b 74%,#e4572e 100%)}
@@ -237,7 +234,8 @@
   .fx-invert .scene{filter:invert(1) hue-rotate(180deg)}
   .fx-oldfilm .scene{filter:sepia(.75) contrast(.92) brightness(1.04);animation:fxFade 1.9s ease-in-out infinite}
   @keyframes fxFade{0%,100%{opacity:.72}50%{opacity:1}}
-  @media (prefers-reduced-motion:reduce){.thumb .scene,.thumb .fxov{animation:none !important}}
+  .thumb .scene,.thumb .fxov{animation:none !important}
+  .card{content-visibility:auto;contain-intrinsic-size:auto 320px}
   @media (max-width:380px){.filters{grid-template-columns:repeat(3,1fr);gap:7px}.thumb{height:56px}}
 
   textarea{width:100%;min-height:60px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);
@@ -314,7 +312,7 @@
   .txt-input{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);
     background:var(--panel2);padding:10px 12px;font-size:16px;font-weight:600}
   .txt-input::placeholder{color:#6b7484}
-  .txt-input.ml{font-family:"Noto Sans Malayalam","Manrope",sans-serif}
+  .txt-input.ml{font-family:"Noto Sans Malayalam",-apple-system,sans-serif}
   .sub-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
   .sub-card{border:1px solid var(--line);border-radius:14px;background:var(--panel2);padding:10px}
   .sub-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -362,7 +360,6 @@
     .brand h1{font-size:15px}
     .brand p{display:none}
     .layout{padding:10px;gap:10px}
-    #undoBtn{display:none}
   }
   @media (max-width:640px){
     .empty{gap:8px;padding:16px}
@@ -372,27 +369,158 @@
     .empty .btn{min-height:48px !important}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+
+  /* ===== CapCut-style editor shell (Swalii) ===== */
+  .toolbar{padding:6px 10px;gap:6px;height:57px}
+  .icon-top{width:44px;height:44px;border:0;background:transparent;color:var(--text);
+    display:grid;place-items:center;border-radius:12px;flex:none;padding:0}
+  .icon-top:active{background:var(--panel2)}
+  .brand{margin-right:auto}
+  .brand-mark{width:34px;height:34px;border-radius:10px}
+  .brand h1{font-size:16px}
+  .quality-pill{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:#26262c;
+    color:#fff;font-weight:800;font-size:14px;white-space:nowrap}
+  .export-top{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--accent);
+    color:#062a30;font-weight:900;font-size:15px}
+  .export-top:active{transform:scale(.97)}
+  .transport{margin:0 auto;width:100%;background:transparent;border:0;border-radius:0;padding:4px 8px 2px}
+  .transport-row{gap:8px}
+  .play-btn{width:48px;height:48px;background:transparent;color:#fff;border-radius:50%}
+  .play-btn:active{background:var(--panel2);transform:scale(.94)}
+  .t-spacer{flex:1}
+  .t-icon{width:46px;height:46px;border:0;background:transparent;color:#e8eaee;display:grid;place-items:center;border-radius:12px;padding:0}
+  .t-icon:active{background:var(--panel2)}
+  .t-icon:disabled{opacity:.32}
+  .seek-row{display:flex;align-items:center;gap:10px;padding:0 6px}
+  .seek-row input[type="range"]{height:32px}
+  .file-meta{display:none}
+  /* timeline tracks */
+  .tracks{background:#131315;border-top:1px solid #232328;padding:6px 0 8px;overflow:hidden}
+  .tracks-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tracks-scroll::-webkit-scrollbar{display:none}
+  .tracks-inner{position:relative;padding:0 14px;min-width:100%}
+  .ruler{position:relative;height:18px;color:#8b9099;font-size:11px;font-weight:700}
+  .ruler span{position:absolute;top:1px;transform:translateX(-50%);white-space:nowrap}
+  .ruler i{position:absolute;bottom:0;width:1px;height:5px;background:#3a3a41}
+  .track{position:relative;height:44px;margin-top:5px;border-radius:7px;background:#1d1d21;overflow:hidden}
+  .track.audio{height:28px;background:#123a40}
+  .track.text{height:28px}
+  .track.fx{height:24px;background:transparent;overflow:visible}
+  .clip-block{position:absolute;top:0;bottom:0;border-radius:6px;overflow:hidden;background:#2b3a44;
+    border:2px solid transparent;padding:0;text-align:left}
+  .clip-block.selected{border-color:#fff}
+  .clip-block img,.clip-block video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+  .clip-block .cb-label{position:absolute;left:5px;bottom:3px;right:4px;color:#fff;font-size:10.5px;font-weight:800;
+    text-shadow:0 1px 4px rgba(0,0,0,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  .wave-bars{position:absolute;inset:0}
+  .track-label{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2;color:#dff9fd;
+    font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88%;
+    text-shadow:0 1px 4px rgba(0,0,0,.8);pointer-events:none}
+  .text-block{position:absolute;top:3px;bottom:3px;border-radius:5px;background:#33333b;color:#fff;border:0;
+    font-size:11.5px;font-weight:800;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .fx-block{position:absolute;top:0;bottom:0;border-radius:6px;background:#c026d3;color:#fff;border:0;
+    font-size:11px;font-weight:900;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .fx-block.plain{background:#2a2a31;color:#9aa0ab}
+  .add-clip-btn{position:absolute;top:4px;width:36px;height:36px;border-radius:9px;border:0;background:#fff;color:#111;
+    font-size:24px;font-weight:700;line-height:1;display:grid;place-items:center;z-index:3}
+  .tracks-empty{color:#9aa0ab;font-size:13px;font-weight:700;padding:14px 4px;text-align:center}
+  .playhead-line{position:absolute;top:16px;bottom:0;width:2px;background:#fff;z-index:5;pointer-events:none;
+    box-shadow:0 0 6px rgba(0,0,0,.7)}
+  .tracks-time{color:#c9ced8;font-size:12.5px;font-weight:800;padding:0 14px 2px;font-variant-numeric:tabular-nums}
+  .tracks-time span{color:#7d838f}
+  /* bottom tool bar */
+  .tool-bar{display:none}
+  .toast{position:fixed;left:12px;right:12px;bottom:calc(92px + var(--bottom-pad));z-index:80;
+    background:#26262d;color:#fff;border:1px solid #3a3a43;border-radius:14px;padding:13px 15px;
+    font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .toast.ok{border-color:var(--accent)} .toast.err{border-color:var(--danger)}
+  .search-sheet{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.62);display:flex;align-items:flex-end}
+  .search-box{background:#1b1b1f;width:100%;max-height:82dvh;border-radius:20px 20px 0 0;padding:16px;
+    padding-bottom:calc(16px + var(--bottom-pad));display:flex;flex-direction:column;gap:10px}
+  .search-box h2{margin:0;font-size:17px}
+  .search-list{overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+  .search-list button{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);
+    font-weight:800;font-size:15px;text-align:left;padding:0 14px}
+  .quick-bar{display:flex;gap:8px;padding:8px 10px 2px;background:#131315}
+  .quick-bar button{flex:1;min-height:52px;border-radius:13px;border:1px solid #33333b;background:#222228;
+    color:#fff;font-weight:900;font-size:14.5px}
+  .quick-bar button.split{flex:1.5;background:var(--accent);border-color:var(--accent);color:#062a30;font-size:16px}
+  .quick-bar button.danger{color:#ffb3a8}
+  .quick-bar button:active{transform:scale(.97)}
+  .trim-handle{position:absolute;top:0;bottom:0;width:20px;z-index:4;cursor:ew-resize;touch-action:none;
+    display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900;text-shadow:0 1px 4px #000}
+  .trim-handle.l{left:0}.trim-handle.r{right:0}
+  .clip-block.selected .trim-handle{background:rgba(255,255,255,.28)}
+  .theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .theme-grid button{min-height:64px;border-radius:14px;border:1px solid var(--line);color:#fff;
+    font-weight:900;font-size:13.5px;line-height:1.3;padding:8px 6px;text-shadow:0 1px 5px rgba(0,0,0,.65)}
+  .show-all{grid-column:1/-1;min-height:48px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);font-weight:800;font-size:14px}
+  #sheet{display:contents}
+  @media (max-width:1023px){
+    body{padding-bottom:calc(72px + var(--bottom-pad))}
+    .layout{display:block;padding:0}
+    .stage-wrap{position:sticky;top:57px;z-index:30;background:var(--bg);padding:6px 0 0;
+      box-shadow:0 12px 20px rgba(0,0,0,.5)}
+    .stage{width:min(92vw,calc(30dvh * var(--ratio)));border-radius:10px;border:0}
+    .seek-row{display:none}
+    #sheet{display:flex;flex-direction:column;gap:12px;padding:12px 10px 18px}
+    .panel{display:contents}
+    .panel{padding:0}
+    .card[data-tab]{display:none}
+    .card[data-tab].tab-on{display:block}
+    body:not([data-tab="edit"]) .tracks{display:none}
+    .tracks{padding:2px 0 4px}
+    .track{height:34px;margin-top:4px}
+    .track.audio,.track.text{height:21px}
+    .track.fx{height:17px}
+    .ruler{height:14px}
+    .quick-bar{padding:5px 10px 1px}
+    .quick-bar button{min-height:45px}
+    .play-btn{width:42px;height:42px}
+    .t-icon{width:42px;height:42px}
+    .empty p,.empty .steps{display:none}
+    .empty{gap:8px;padding:12px}
+    .empty .ring{width:44px;height:44px}
+    .tool-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#101012;
+      border-top:1px solid #232328;overflow-x:auto;scrollbar-width:none;
+      padding:6px 4px calc(6px + var(--bottom-pad))}
+    .tool-bar::-webkit-scrollbar{display:none}
+    .tool-bar button{flex:0 0 68px;min-height:56px;border:0;background:transparent;color:#dfe3ea;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+      font-size:11.5px;font-weight:700;border-radius:12px;padding:4px 2px;position:relative}
+    .tool-bar button[aria-pressed="true"]{color:var(--accent)}
+    .tool-bar .ai-badge{position:absolute;top:2px;right:8px;background:var(--accent);color:#062a30;
+      font-size:9px;font-weight:900;border-radius:6px;padding:1px 5px}
+    .brand p{display:none}
+    .brand h1{display:none}
+    .quality-pill{padding:0 10px;font-size:13px}
+  }
+  @media (min-width:1024px){
+    .stage{width:min(100%,calc((100dvh - 430px) * var(--ratio)))}
+    .tracks{border-radius:14px;margin-top:6px}
+    .toast{left:auto;right:18px;bottom:18px;max-width:420px}
+    .search-box{max-width:520px;margin:0 auto;border-radius:20px}
+    .search-sheet{align-items:center}
+  }
+
 </style>
 </head>
 <body>
 
 <header class="toolbar">
+  <button class="icon-top" id="closeBtn" type="button" aria-label="Close tools">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  </button>
+  <button class="icon-top" id="searchBtn" type="button" aria-label="Search tools">
+    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+  </button>
   <div class="brand">
     <div class="brand-mark" aria-hidden="true"><span class="brand-s">S</span></div>
-    <div><h1>Swalii <span class="brand-sub">Editing App</span></h1><p>Cinematic video &amp; photo editing</p></div>
+    <div><h1>Swalii</h1><p>Video editor</p></div>
   </div>
-  <button class="btn" id="undoBtn" type="button" aria-label="Undo">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/></svg>
-    Undo
-  </button>
-  <button class="btn" id="toolbarUpload" type="button">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-    Upload
-  </button>
-  <button class="btn primary" id="toolbarExport" type="button">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-    Export
-  </button>
+  <button class="quality-pill" id="qualityPill" type="button" aria-label="AI UHD export quality">AI UHD ▾</button>
+  <button class="export-top" id="toolbarExport" type="button">Export</button>
 </header>
 
 <input type="file" id="fileInput" accept="video/*,image/*" multiple hidden>
@@ -405,7 +533,7 @@
 
   <section class="stage-wrap" aria-label="Preview">
     <div class="stage" id="stage">
-      <canvas id="canvas" width="540" height="960"></canvas>
+      <canvas id="canvas" width="405" height="720"></canvas>
       <div class="empty" id="emptyState">
         <div class="ring" aria-hidden="true">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="9.5" r="1.6"/></svg>
@@ -425,20 +553,52 @@
 
     <div class="transport">
       <div class="transport-row">
-        <button class="play-btn" id="playBtn" type="button" aria-label="Play" disabled>
-          <svg id="playIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-          <svg id="pauseIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>
+        <button class="t-icon" id="fullBtn" type="button" aria-label="Full screen preview">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
+        <div class="t-spacer"></div>
+        <button class="play-btn" id="playBtn" type="button" aria-label="Play" disabled>
+          <svg id="playIcon" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          <svg id="pauseIcon" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>
+        </button>
+        <div class="t-spacer"></div>
+        <button class="t-icon" id="undoBtn" type="button" aria-label="Undo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/></svg>
+        </button>
+        <button class="t-icon" id="redoBtn" type="button" aria-label="Redo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0 0 14h3"/></svg>
+        </button>
+      </div>
+      <div class="seek-row">
         <input type="range" class="seek" id="seek" min="0" max="1000" value="0" step="1" aria-label="Seek" disabled>
         <div class="time"><span id="timeNow">0:00</span> <span>/</span> <span id="timeTotal">0:00</span></div>
       </div>
       <p class="file-meta" id="fileMeta">No clips yet. Upload videos or photos to start editing.</p>
     </div>
+    <div class="tracks" aria-label="Timeline tracks">
+      <div class="tracks-time"><span id="tracksNow">00:00</span> <span>/</span> <span id="tracksTotal">00:00</span></div>
+      <div class="tracks-scroll" id="tracksScroll">
+        <div class="tracks-inner" id="tracksInner">
+          <div class="ruler" id="ruler"></div>
+          <div class="track clips" id="clipTrack"></div>
+          <div class="track audio" id="audioTrack"><div class="wave-bars"></div><span class="track-label" id="audioLabel">Original audio</span></div>
+          <div class="track text" id="textTrack"></div>
+          <div class="track fx" id="fxTrack"></div>
+          <div class="playhead-line" id="playheadLine" hidden></div>
+        </div>
+      </div>
+      <div class="quick-bar">
+        <button type="button" class="split" id="quickSplit">✂ Split</button>
+        <button type="button" id="quickDup">⧉ Copy</button>
+        <button type="button" class="danger" id="quickDel">✕ Delete</button>
+        <button type="button" id="quickAdd">＋ Add</button>
+      </div>
+    </div>
   </section>
 
   <!-- LEFT -->
   <div class="panel panel-left">
-    <section class="card">
+    <section class="card" data-tab="edit">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>1 · Add media</h2>
       <p class="hint">Add many videos / photos. On Mac you can also drag &amp; drop files onto the preview.</p>
       <button class="upload-big" id="panelUpload" type="button">
@@ -447,7 +607,31 @@
       </button>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="ai">
+      <h2>Generate media <span class="exp-badge">NEW</span></h2>
+      <p class="hint">Type a prompt — Swalii creates an <b>animated scene</b> clip on your timeline, even with no videos. Built-in gradients, shapes, text and camera moves, made on your device and fully exportable. This is an animated scene, not true AI video — for real AI video, ask Muse in chat (generation limit applies).</p>
+      <textarea id="genPrompt" rows="2" placeholder="e.g. cinematic snow mountains, big title COLD" aria-label="Generate media prompt"></textarea>
+      <div class="chips" id="genPresets" role="group" aria-label="Scene presets">
+        <button type="button" class="chip" data-gen="cinematic snow mountains, big title COLD">Snow Cinematic</button>
+        <button type="button" class="chip" data-gen="travel sunset mountains road trip">Travel Sunset</button>
+        <button type="button" class="chip" data-gen="product ad spotlight, big title NEW">Product Ad</button>
+        <button type="button" class="chip" data-gen="ocean beach waves, title SUMMER">Ocean Beach</button>
+        <button type="button" class="chip" data-gen="neon city night lights, title CITY">Neon City</button>
+        <button type="button" class="chip" data-gen="wedding soft pink glow, title LOVE">Wedding Glow</button>
+      </div>
+      <p class="field-label">Scene length</p>
+      <div class="seg" id="genDurSeg" role="group" aria-label="Scene length">
+        <button type="button" data-gendur="3" aria-pressed="false">3 sec</button>
+        <button type="button" data-gendur="5" aria-pressed="true">5 sec</button>
+        <button type="button" data-gendur="10" aria-pressed="false">10 sec</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary export-btn" id="genSceneBtn" type="button">✦ Create animated scene</button>
+      </div>
+      <p class="track-name" id="genResult" aria-live="polite"></p>
+    </section>
+
+    <section class="card" data-tab="ai">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI Prompt Edit</h2>
       <p class="hint">Type what you want. The app auto-applies the matching edit — filter, speed, title, transition, crop — in one tap.</p>
       <textarea id="promptText" rows="3" placeholder="e.g. cinematic snow reel, colour boost, slow motion, big title COLD" aria-label="Edit prompt"></textarea>
@@ -468,7 +652,7 @@
     </section>
 
 
-    <section class="card">
+    <section class="card" data-tab="ai">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg>Reference style match <span class="exp-badge">NEW</span></h2>
       <p class="hint">Upload a reference video. Swalii analyses its style <b>on your device</b> — brightness, colour, contrast, aspect, motion and cut pace — then builds a matching preset for <b>your</b> clips.</p>
       <div class="btn-row" style="margin-top:0">
@@ -485,7 +669,7 @@
       <p class="hint" style="margin-top:10px">A pasted link cannot be watched inside the browser, so only its words + your description are matched. Upload the video file for real analysis. This is <b>style-inspired only</b> — it does not copy the reference video, its music, or anyone's copyrighted content. Use your own clips and music.</p>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="edit">
       <div class="card-head">
         <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="6" width="7" height="12" rx="2"/><rect x="14" y="6" width="7" height="12" rx="2"/></svg>Timeline</h2>
         <span class="track-name" id="totalDurLabel" style="margin:0"></span>
@@ -494,7 +678,47 @@
       <div class="timeline" id="timelineList"></div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="edit">
+      <h2>✂ Cut into pieces</h2>
+      <p class="hint">Play or drag the timeline to the cut point, then tap Split. Drag the white edges of a clip on the timeline to trim it.</p>
+      <button class="btn primary export-btn" id="bigSplitBtn" type="button">✂ Split at playhead</button>
+      <p class="field-label">Auto cut selected clip every</p>
+      <div class="seg" id="autoCutSeg" role="group" aria-label="Auto cut every">
+        <button type="button" data-autocut="1">1 sec</button>
+        <button type="button" data-autocut="2">2 sec</button>
+        <button type="button" data-autocut="3">3 sec</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="beatCutBtn" type="button">♪ Cut on beats</button>
+        <button class="btn" id="quickDup2" type="button">⧉ Copy piece</button>
+        <button class="btn danger" id="quickDel2" type="button">✕ Delete piece</button>
+      </div>
+      <p class="hint" style="margin-top:10px">Beat cut uses beats detected from your music (Overlay tab → Detect beats). Add music in Audio first.</p>
+      <p class="field-label">Animation (selected piece)</p>
+      <div class="seg" id="animSeg" role="group" aria-label="Clip animation">
+        <button type="button" data-anim="none">None</button>
+        <button type="button" data-anim="punch">Zoom punch</button>
+        <button type="button" data-anim="slide">Slide</button>
+        <button type="button" data-anim="spin">Spin</button>
+        <button type="button" data-anim="dropin">Drop in</button>
+        <button type="button" data-anim="bounce">Bounce</button>
+        <button type="button" data-anim="kenburns">Slow zoom</button>
+      </div>
+      <p class="field-label">Reel themes — one tap</p>
+      <div class="theme-grid" id="themeGrid">
+        <button type="button" data-theme="hook" style="background:linear-gradient(140deg,#f59e0b,#ef4444)">Reel Hook</button>
+        <button type="button" data-theme="travel" style="background:linear-gradient(140deg,#0ea5e9,#22c55e)">Travel</button>
+        <button type="button" data-preset-theme="snow" style="background:linear-gradient(140deg,#38bdf8,#1d4ed8)">Snow Colour</button>
+        <button type="button" data-theme="wedding" style="background:linear-gradient(140deg,#f9a8d4,#a78bfa)">Wedding</button>
+        <button type="button" data-theme="product" style="background:linear-gradient(140deg,#22c55e,#0f766e)">Product Ad</button>
+        <button type="button" data-theme="mlsub" style="background:linear-gradient(140deg,#334155,#0ea5e9)">Malayalam Subtitle</button>
+        <button type="button" data-preset-theme="cinematic" style="background:linear-gradient(140deg,#164e63,#111827)">Cinematic</button>
+        <button type="button" data-preset-theme="bw" style="background:linear-gradient(140deg,#6b7280,#111827)">B&amp;W Film</button>
+        <button type="button" data-theme="news" style="background:linear-gradient(140deg,#1d4ed8,#0f172a)">News / Info</button>
+      </div>
+    </section>
+
+    <section class="card" data-tab="edit">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 19M8.5 16.2 20 5"/></svg>2 · Trim &amp; split</h2>
       <p class="hint" id="trimHint">Select a clip first.</p>
       <div id="trimControls">
@@ -528,7 +752,7 @@
       <p class="hint" style="margin-top:10px">Split tip: play or drag the seek bar to the cut point, then tap Split.</p>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="edit">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>Speed <span style="color:var(--muted);font-weight:600">(selected clip)</span></h2>
       <div class="seg" id="speedSeg" role="group" aria-label="Clip speed" style="margin-top:10px">
         <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
@@ -543,7 +767,7 @@
       <p class="hint" style="margin-top:10px">Reverse is <b>not available</b> in a browser editor — it needs server processing, so it cannot be exported here.</p>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="edit">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8h4M17 8h4M3 16h4M17 16h4"/></svg>Frame &amp; crop</h2>
       <p class="field-label" style="margin-top:8px">Size / ratio</p>
       <div class="seg" id="ratioSeg" role="group" aria-label="Video ratio">
@@ -578,7 +802,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="edit">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h6m4 0h6M10 8l4 4-4 4"/></svg>Transitions</h2>
       <p class="hint">Between clips.</p>
       <div class="seg" id="transSeg" role="group" aria-label="Transition">
@@ -604,7 +828,7 @@
 
   <!-- RIGHT -->
   <div class="panel panel-right">
-    <section class="card">
+    <section class="card" data-tab="filters">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>3 · Filters &amp; Effects <span style="color:var(--muted);font-weight:600">like CapCut</span></h2>
       <p class="hint">Tap a filter or effect — it previews live in the player and is baked into the export.</p>
       <p class="field-label" style="margin-top:0">Apply filters &amp; effects to</p>
@@ -624,7 +848,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="effects">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>Effects <span style="color:var(--muted);font-weight:600;font-size:13px" id="effectCount"></span></h2>
       <p class="hint">One effect per clip. Tap an effect and the clip plays from its start so you see it. All effects are included in export.</p>
       <div class="cat-chips" id="effectCats" role="group" aria-label="Effect categories"></div>
@@ -637,7 +861,7 @@
     </section>
 
 
-    <section class="card">
+    <section class="card" data-tab="overlay">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M5 21h14"/></svg>Pro tools · new tech <span class="exp-badge">NEW</span></h2>
       <p class="hint">These run fully in your browser on the selected clip. Items marked experimental depend on your browser / device and may slow export — preview first.</p>
 
@@ -742,7 +966,7 @@
       <p class="hint" style="margin-top:8px">LUT-style colour presets (Kodak, Fuji, Teal &amp; Orange, Bleach, Pastel, Moody) are in Filters above — combine with filter intensity.</p>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="effects">
       <div class="card-head">
         <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>Adjust</h2>
         <button class="reset-link" id="resetAdjust" type="button">Reset</button>
@@ -761,7 +985,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="text">
       <div class="card-head">
         <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6V4h14v2M12 4v16m-3 0h6"/></svg>4 · Text overlays</h2>
         <button class="btn small primary" id="addTextBtn" type="button">+ Add text</button>
@@ -822,7 +1046,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="overlay">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="9.5" r=".6" fill="currentColor"/><circle cx="15" cy="9.5" r=".6" fill="currentColor"/></svg>Stickers</h2>
       <p class="hint">Tap a sticker to add it. Stickers show for the full video and are inside the export.</p>
       <div class="palette" id="stickerPalette" aria-label="Sticker palette"></div>
@@ -846,7 +1070,7 @@
       </div>
     </section>
 
-    <section class="card" id="subtitlesCard">
+    <section class="card" data-tab="captions" id="subtitlesCard">
       <div class="card-head">
         <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h6M7 16h10"/></svg>Subtitles · English / Malayalam</h2>
         <button class="btn small primary" id="addSubBtn" type="button">+ Add line</button>
@@ -931,7 +1155,7 @@
       <p class="hint" style="margin-top:8px">Export uses the language selected above (Both = English line + Malayalam line together). Imported Malayalam lines are detected automatically.</p>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="audio">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6l-5 4z" fill="currentColor" stroke="none"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>5 · Sound, music &amp; voice</h2>
 
       <p class="sub-head">Original video sound</p>
@@ -965,6 +1189,20 @@
         <button class="switch" id="musicLoopToggle" type="button" aria-pressed="true" aria-label="Loop music"></button>
       </div>
 
+      <p class="sub-head">Extract audio</p>
+      <p class="hint">Take the sound from the selected video and put it on the audio track, like CapCut Extract. Then you can mute the original video sound and keep only this track.</p>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn primary" id="extractAudioBtn" type="button">Extract audio from selected video</button>
+      </div>
+      <p class="sub-head">Audio fade</p>
+      <div class="slider-row">
+        <div class="slider-head"><label for="fadeInSec">Fade in</label><output id="fadeInSecOut">0 sec</output></div>
+        <input type="range" id="fadeInSec" min="0" max="5" value="0" step="0.5">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><label for="fadeOutSec">Fade out</label><output id="fadeOutSecOut">0 sec</output></div>
+        <input type="range" id="fadeOutSec" min="0" max="5" value="0" step="0.5">
+      </div>
       <p class="sub-head">Voiceover</p>
       <p class="hint">Tap record, allow microphone, speak while video plays. Use headphones to avoid echo. Voice starts at the current playhead.</p>
       <div class="btn-row" style="margin-top:0">
@@ -978,7 +1216,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="export">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/></svg>Project</h2>
       <p class="hint">Save settings <b>inside the app</b> on this device, or as a small project file (clips order, trims, filters, text, stickers). Video/photo files are not copied — keep your originals and add them again when you load.</p>
       <div class="btn-row" style="margin-top:0">
@@ -998,10 +1236,11 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab="export">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>6 · Export</h2>
       <p class="hint">Export plays your edit once and records it. A 30-second edit takes about 30 seconds.</p>
-      <p class="field-label" style="margin-top:0">Download quality</p>
+      <p class="field-label" style="margin-top:0">Download quality · AI UHD</p>
+      <p class="hint">1080p is fastest and best for most reels. 2K / 4K / 8K (AI UHD) upscale your edit — slower and bigger file.</p>
       <div class="seg" id="qualitySeg" role="group" aria-label="Export quality">
         <button type="button" data-q="540" aria-pressed="false">Standard</button>
         <button type="button" data-q="720" aria-pressed="false">720p</button>
@@ -1022,7 +1261,8 @@
         <button class="btn" id="resetAllBtn" type="button">Reset edits</button>
       </div>
       <div class="status" id="statusBox" role="status" aria-live="polite"></div>
-      <a class="download-link" id="downloadLink" href="#" download="swalii-edit.webm">Download your video</a>
+      <button class="btn primary export-btn" id="savePhotosBtn" type="button" hidden style="margin-top:10px">Save to Photos</button>
+      <a class="download-link" id="downloadLink" href="#" download="swalii-edit.mp4">Download your video</a>
       <ul class="notes">
         <li>Export format: WebM in Chrome, MP4 in Safari (browser decides).</li>
         <li>Filters and effects are baked into the export, same as the preview.</li>
@@ -1037,7 +1277,19 @@
       <p class="privacy">Everything edits on your phone / Mac. No file is uploaded to any server.</p>
     </section>
   </div>
+  <div id="sheet" aria-label="Tools"></div>
 </main>
+<nav class="tool-bar" id="toolBar" aria-label="Editor tools"><button type="button" data-tool="edit" aria-pressed="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4M6 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg>Edit</button><button type="button" data-tool="audio" aria-pressed="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Audio</button><button type="button" data-tool="text" aria-pressed="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>Text</button><button type="button" data-tool="effects" aria-pressed="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Effects</button><button type="button" data-tool="overlay" aria-pressed="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 16l5-5 4 4 3-3 4 4"/></svg>Overlay</button><button type="button" data-tool="captions" aria-pressed="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4zM7 11h6M7 15h10"/></svg>Captions</button><button type="button" data-tool="ai" aria-pressed="false"><span class="ai-badge">AI</span><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>Generate media</button><button type="button" data-tool="filters" aria-pressed="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M7 5v14M12 5v14M17 5v14M4 12h16"/></svg>Filters</button><button type="button" data-tool="export" aria-pressed="false"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>Export</button></nav>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="search-sheet" id="searchSheet" hidden>
+  <div class="search-box" role="dialog" aria-label="Search tools">
+    <h2>Search tools</h2>
+    <input class="txt-input" id="searchInput" type="search" placeholder="e.g. filter, music, subtitle, speed" aria-label="Search tools">
+    <div class="search-list" id="searchList"></div>
+    <button class="btn" id="searchClose" type="button">Close</button>
+  </div>
+</div>
+
 
 <script>
 (function(){
@@ -1163,7 +1415,7 @@ var state={
   subSize:32,subColor:"#ffffff",subBg:"box",subPos:"bottom",subBold:true,
   beats:[],beatFx:false,noiseReduction:false,autosave:true,refPreset:null,
   origMuted:false,origVolume:100,
-  musicName:"",musicVolume:80,musicOn:true,musicLoop:true,
+  musicName:"",musicVolume:80,musicOn:true,musicLoop:true,musicFadeIn:0,musicFadeOut:0,wavePeaks:null,
   voiceName:"",voiceVolume:100,voiceStart:0,
   defaults:defaultLook(),
   exporting:false,exportCancel:false,recorder:null,recordingVoice:false,applyScope:"clip"
@@ -1181,9 +1433,12 @@ ctx.filter="none";
 function fmt(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+(s<10?"0":"")+s}
 function fmt1(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),s=t%60;return m+":"+(s<10?"0":"")+s.toFixed(1)}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
-function setStatus(msg,kind){var b=$("statusBox");b.textContent=msg;b.className="status show"+(kind?" "+kind:"")}
+var toastTimer=0;
+function setStatus(msg,kind){var b=$("statusBox");b.textContent=msg;b.className="status show"+(kind?" "+kind:"");
+  var t=$("toast");if(t){t.textContent=msg;t.className="toast"+(kind?" "+kind:"");t.hidden=false;
+    clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4200)}}
 function clearStatus(){$("statusBox").className="status"}
-function markDirty(){state.dirty=true}
+function markDirty(){state.dirty=true;wakeLoop()}
 
 /* ---------- export quality (720p … 8K) ---------- */
 var QUALITY={
@@ -1201,7 +1456,9 @@ function dimsFor(q,ratio){
   return{w:w-(w%2),h:h-(h%2)};
 }
 function exportDims(){return dimsFor(state.quality,state.ratio)}
-function previewDims(){return dimsFor(Math.min(state.quality,720),state.ratio)}
+function previewDims(){var d=dimsFor(720,state.ratio),m=Math.max(d.w,d.h);
+  if(m>720){var k=720/m;d={w:Math.round(d.w*k),h:Math.round(d.h*k)}}
+  return{w:d.w-(d.w%2),h:d.h-(d.h%2)}}
 function biggestSource(){
   var best=null;
   state.clips.forEach(function(c){
@@ -1234,6 +1491,7 @@ function updateQualityUI(){
       " edit at up to "+Math.round(qi.bps/1000000)+" Mbps (the browser may use less).";
   }
   infoEl.innerHTML=html;
+  var qp=$("qualityPill");if(qp)qp.textContent="AI UHD · "+qi.label+" ▾";
   if(q>=4320){
     warnEl.hidden=false;
     warnEl.innerHTML="<b>8K warning:</b> "+d.w+" × "+d.h+" is very heavy for a browser. "+
@@ -1306,7 +1564,7 @@ function setToggle(id,on){$(id).setAttribute("aria-pressed",on?"true":"false")}
 var CLIP_FIELDS=["id","kind","fileName","duration","trimStart","trimEnd","photoDur",
   "filter","filterIntensity","effect","effectIntensity","brightness","contrast","saturation","fit","bgMode","bgColor","speed","rotation","flipH","flipV","zoom",
   "chromaOn","chromaColor","chromaTol","chromaBg","mask","blend","panX","panY",
-  "kfOn","kfZoom0","kfZoom1","kfPanX1","kfPanY1","rampOn","ramp0","ramp1","stabilise","hdrEnhance"];
+  "kfOn","kfZoom0","kfZoom1","kfPanX1","kfPanY1","rampOn","ramp0","ramp1","stabilise","hdrEnhance","sceneType","sceneTitle","scenePrompt"];
 function clipMeta(c){var m={};CLIP_FIELDS.forEach(function(k){m[k]=c[k]});return m}
 function serialize(){
   return JSON.stringify({
@@ -1325,11 +1583,11 @@ function serialize(){
     voiceVolume:state.voiceVolume,voiceStart:state.voiceStart,defaults:state.defaults
   });
 }
-var history=[],preSnapshot=null;
+var history=[],redoStack=[],preSnapshot=null;
 function pushHistory(snap){
   snap=snap||serialize();
   if(history.length&&history[history.length-1]===snap)return;
-  history.push(snap);if(history.length>40)history.shift();
+  history.push(snap);if(history.length>40)history.shift();redoStack.length=0;syncUndoBtns();
 }
 function applySnapshot(json,fromProject){
   var s;try{s=JSON.parse(json)}catch(e){return false}
@@ -1368,14 +1626,23 @@ function applySnapshot(json,fromProject){
   syncAllUI();markDirty();
   return true;
 }
+function syncUndoBtns(){var u=$("undoBtn"),r=$("redoBtn");
+  if(u)u.disabled=!history.length;if(r)r.disabled=!redoStack.length}
 function undo(){
   if(!history.length){setStatus("Nothing to undo.","");return}
-  var snap=history.pop();
-  applySnapshot(snap,false);
+  redoStack.push(serialize());
+  applySnapshot(history.pop(),false);syncUndoBtns();
   setStatus("Undone.","ok");
+}
+function redo(){
+  if(!redoStack.length){setStatus("Nothing to redo.","");return}
+  history.push(serialize());
+  applySnapshot(redoStack.pop(),false);syncUndoBtns();
+  setStatus("Redone.","ok");
 }
 $("undoBtn").addEventListener("click",undo);
 $("undoBtn2").addEventListener("click",undo);
+$("redoBtn").addEventListener("click",redo);
 document.addEventListener("keydown",function(e){
   var tag=(e.target.tagName||"").toLowerCase();
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo();return}
@@ -1399,6 +1666,8 @@ document.addEventListener("change",function(e){
 
 /* ---------- drawing ---------- */
 function filterString(c){
+  var key=[c.filter,c.filterIntensity,c.brightness,c.contrast,c.saturation,c.hdrEnhance].join("|");
+  if(c._fsKey===key)return c._fsVal;
   var f=FILTERS[c.filter]||FILTERS.normal;
   var k=(c.filterIntensity==null?100:c.filterIntensity)/100;
   function mix(v){return 1+(v-1)*k}
@@ -1409,7 +1678,7 @@ function filterString(c){
   if(f.g)parts.push("grayscale("+(f.g*k).toFixed(3)+")");
   if(f.sep)parts.push("sepia("+(f.sep*k).toFixed(3)+")");
   if(f.hue)parts.push("hue-rotate("+(f.hue*k).toFixed(1)+"deg)");
-  return parts.join(" ");
+  c._fsKey=key;c._fsVal=parts.join(" ");return c._fsVal;
 }
 function applyPreviewCssFilter(){
   var c=selectedClip();
@@ -1442,7 +1711,7 @@ function hexRgb(hex){
 var chromaWork=null;
 function chromaFrame(c,sw,sh){
   try{
-    var maxW=540,scale=Math.min(1,maxW/sw);
+    var maxW=360,scale=Math.min(1,maxW/sw);
     var w=Math.max(2,Math.round(sw*scale)),h=Math.max(2,Math.round(sh*scale));
     if(!chromaWork)chromaWork=document.createElement("canvas");
     if(chromaWork.width!==w||chromaWork.height!==h){chromaWork.width=w;chromaWork.height=h}
@@ -1477,8 +1746,68 @@ function maskPath(mask,W,H){
     ctx.closePath();
   }
 }
+var SCENES={
+  snow:{sky:["#7dd3fc","#e0f2fe","#ffffff"],far:"#93c5fd",near:"#1e3a5f",ground:"#f8fafc",orb:"#fff7d6",particles:"snow"},
+  travel:{sky:["#312e81","#f59e0b","#fde68a"],far:"#7c2d12",near:"#431407",ground:"#292524",orb:"#fde68a",particles:"sparkle"},
+  product:{sky:["#111827","#164e63","#0e7490"],far:"#155e75",near:"#082f3a",ground:"#0f172a",orb:"#a5f3fc",particles:"sparkle"},
+  ocean:{sky:["#38bdf8","#bae6fd","#fef3c7"],far:"#0ea5e9",near:"#0369a1",ground:"#fde68a",orb:"#fff7d6",particles:"sparkle"},
+  neon:{sky:["#1e1b4b","#701a75","#db2777"],far:"#312e81",near:"#111827",ground:"#030712",orb:"#f0abfc",particles:"sparkle"},
+  wedding:{sky:["#fdf2f8","#fbcfe8","#f9a8d4"],far:"#f9a8d4",near:"#be185d",ground:"#fdf2f8",orb:"#ffffff",particles:"sparkle"},
+  cinematic:{sky:["#0f172a","#164e63","#f59e0b"],far:"#1e3a5f",near:"#0b1220",ground:"#020617",orb:"#fde68a",particles:"sparkle"}
+};
+function drawScene(c,local,alpha){
+  var W=canvas.width,H=canvas.height,sc=SCENES[c.sceneType]||SCENES.cinematic;
+  var dur=Math.max(0.05,clipDur(c)),prog=clamp(local/dur,0,1);
+  var zoom=1+0.14*prog,pan=(prog-0.5)*W*0.08;
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.translate(W/2,H/2);ctx.scale(zoom,zoom);ctx.translate(-W/2+pan,-H/2);
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,sc.sky[0]);g.addColorStop(0.55,sc.sky[1]);g.addColorStop(1,sc.sky[2]);
+  ctx.fillStyle=g;ctx.fillRect(-W*0.15,-H*0.1,W*1.3,H*1.2);
+  /* sun / moon rising */
+  var ox=W*0.72,oy=H*(0.34-0.10*prog),orad=Math.min(W,H)*0.11;
+  var og=ctx.createRadialGradient(ox,oy,0,ox,oy,orad*3.2);
+  og.addColorStop(0,sc.orb);og.addColorStop(0.35,sc.orb+"cc");og.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=og;ctx.beginPath();ctx.arc(ox,oy,orad*3.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=sc.orb;ctx.beginPath();ctx.arc(ox,oy,orad,0,Math.PI*2);ctx.fill();
+  /* mountain / wave layers with parallax */
+  function layer(baseY,amp,color,shift,seed){
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-W*0.15,H*1.1);
+    for(var x=-0.15;x<=1.15;x+=0.05){
+      var y=baseY-Math.abs(Math.sin((x+shift)*5.1+seed))*amp-Math.sin((x+shift)*11+seed*2)*amp*0.25;
+      ctx.lineTo(x*W,y);
+    }
+    ctx.lineTo(W*1.15,H*1.1);ctx.closePath();ctx.fill();
+  }
+  layer(H*0.72,H*0.20,sc.far,prog*0.05,1.7);
+  layer(H*0.84,H*0.16,sc.near,-prog*0.08,4.2);
+  ctx.fillStyle=sc.ground;ctx.fillRect(-W*0.15,H*0.90,W*1.3,H*0.2);
+  /* particles */
+  var unit=W/540;
+  for(var i=0;i<44;i++){
+    var r1=seededRand(i*3.7+11),r2=seededRand(i*5.3+29),r3=seededRand(i*7.9+47);
+    if(sc.particles==="snow"){
+      var fy=((r2+local*(0.05+r3*0.09))%1)*H;
+      var fx=r1*W+Math.sin(local*1.5+r3*6.28)*14*unit;
+      ctx.fillStyle="rgba(255,255,255,0.92)";
+      ctx.beginPath();ctx.arc(fx,fy,(1.8+r3*4)*unit,0,Math.PI*2);ctx.fill();
+    }else{
+      var tw=0.35+0.65*Math.abs(Math.sin(local*3+r3*6.28));
+      ctx.fillStyle="rgba(255,246,200,"+(0.85*tw).toFixed(3)+")";
+      ctx.beginPath();ctx.arc(r1*W,r2*H*0.7,(1.6+r3*3)*unit*tw,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+  /* title */
+  if(c.sceneTitle){
+    var tp=clamp(local/0.8,0,1);
+    drawTextBlock(c.sceneTitle,88,"#ffffff","center",false,
+      {anim:"pop",progress:tp});
+  }
+}
 function drawClip(c,local,alpha){
   var W=canvas.width,H=canvas.height;
+  if(c.kind==="scene"){drawScene(c,local,alpha);return}
   var sw=c.kind==="video"?c.el.videoWidth:c.el.naturalWidth;
   var sh=c.kind==="video"?c.el.videoHeight:c.el.naturalHeight;
   if(!sw||!sh)return;
@@ -1848,7 +2177,7 @@ function drawTextBlock(text,size,color,pos,bg,opts){
   if(anim==="pop")fs*=0.55+0.45*(1-Math.pow(1-prog,3))+(prog<1?Math.sin(prog*Math.PI)*0.08:0);
   ctx.save();
   if(anim==="fade")ctx.globalAlpha=prog;
-  ctx.font=(opts.bold===false?"600 ":"800 ")+fs+"px Manrope,'Noto Sans Malayalam',-apple-system,'Segoe UI',sans-serif";
+  ctx.font=(opts.bold===false?"600 ":"800 ")+fs+"px -apple-system,'Noto Sans Malayalam',-apple-system,'Segoe UI',sans-serif";
   ctx.textAlign="center";ctx.textBaseline="middle";
   var lines=wrapText(text,W*0.86);
   if(!lines.length){ctx.restore();return}
@@ -1993,9 +2322,17 @@ function applyNoiseReduction(){
     else origGain.connect(masterGain);
   }catch(e){}
 }
+function audioFadeFactor(){
+  var total=totalDur(),t=state.playhead,f=1;
+  if(state.musicFadeIn>0&&t<state.musicFadeIn)f=Math.min(f,t/state.musicFadeIn);
+  if(state.musicFadeOut>0&&total>0&&t>total-state.musicFadeOut)
+    f=Math.min(f,Math.max(0,(total-t)/state.musicFadeOut));
+  return clamp(f,0,1);
+}
 function applyVolumes(){
-  var ov=state.origMuted?0:state.origVolume/100;
-  var mv=state.musicOn?state.musicVolume/100:0;
+  var fade=audioFadeFactor();
+  var ov=(state.origMuted?0:state.origVolume/100)*fade;
+  var mv=(state.musicOn?state.musicVolume/100:0)*fade;
   var vv=state.voiceVolume/100;
   if(audioGraphOK){
     origGain.gain.value=ov;musicGain.gain.value=mv;voiceGain.gain.value=vv;
@@ -2057,52 +2394,81 @@ function syncMedia(){
 }
 
 /* ---------- playback ---------- */
-function updateTransport(){
+var lastTransportAt=0;
+function fmt2(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),ss=Math.floor(t%60);
+  return (m<10?"0":"")+m+":"+(ss<10?"0":"")+ss}
+function updateTransport(force){
+  var now=performance.now();
+  if(!force&&now-lastTransportAt<120)return;
+  lastTransportAt=now;
   $("playIcon").hidden=state.playing;
   $("pauseIcon").hidden=!state.playing;
   $("playBtn").setAttribute("aria-label",state.playing?"Pause":"Play");
   var total=totalDur();
   $("timeNow").textContent=fmt(Math.min(state.playhead,total));
   $("timeTotal").textContent=fmt(total);
+  $("tracksNow").textContent=fmt2(Math.min(state.playhead,total));
+  $("tracksTotal").textContent=fmt2(total);
   if(!state.seeking&&total>0)$("seek").value=Math.round(1000*clamp(state.playhead/total,0,1));
+  movePlayhead();
+  if((state.musicFadeIn>0||state.musicFadeOut>0)&&state.playing)applyVolumes();
 }
 function play(){
   if(!state.clips.length)return;
   ensureAudioGraph();applyVolumes();
   if(state.playhead>=totalDur()-0.03)state.playhead=0;
-  state.playing=true;state.lastTs=0;syncMedia();updateTransport();markDirty();
+  state.playing=true;state.lastTs=0;syncMedia();updateTransport(true);markDirty();wakeLoop();
 }
 function pause(){
-  state.playing=false;syncMedia();updateTransport();markDirty();
+  state.playing=false;syncMedia();updateTransport(true);markDirty();
 }
 function togglePlay(){if(state.playing)pause();else play()}
 $("playBtn").addEventListener("click",togglePlay);
 $("seek").addEventListener("input",function(){
   state.seeking=true;
   state.playhead=totalDur()*this.value/1000;
-  syncMedia();markDirty();updateTransport();
+  updateTransport(true);markDirty();
 });
-$("seek").addEventListener("change",function(){state.seeking=false});
+$("seek").addEventListener("change",function(){state.seeking=false;syncMedia();markDirty()});
 
-function loop(ts){
+var loopRunning=false,lastDrawAt=0;
+function wakeLoop(){
+  if(loopRunning)return;loopRunning=true;
   requestAnimationFrame(loop);
+}
+function loop(ts){
+  var active=state.playing||state.exporting;
   if(state.playing){
     if(!state.lastTs)state.lastTs=ts;
-    var dt=(ts-state.lastTs)/1000;state.lastTs=ts;
+    var dt=Math.min(0.1,(ts-state.lastTs)/1000);state.lastTs=ts;
     state.playhead+=dt;
     var total=totalDur();
-    if(state.playhead>=total){
+    if(total>0&&state.playhead>=total){
       if(state.exporting){state.playhead=total;finishExport()}
       else state.playhead=0;
     }
     state.dirty=true;
   }else state.lastTs=0;
-  syncMedia();
-  if(state.dirty||state.playing||state.exporting){draw();state.dirty=false}
-  if(state.clips.length)updateTransport();
-  if(state.exporting)updateExportProgress();
+  /* preview capped at 30fps; export records at 30fps too */
+  if(state.dirty&&(state.exporting||ts-lastDrawAt>=32)){
+    lastDrawAt=ts;
+    if(active||state.seeking)syncMedia();
+    draw();state.dirty=false;
+    if(state.clips.length)updateTransport();
+    if(state.exporting)updateExportProgress();
+  }
+  if(active||state.dirty){requestAnimationFrame(loop)}
+  else loopRunning=false;
 }
-requestAnimationFrame(loop);
+/* pause when preview is off screen or tab hidden (not during export) */
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden&&state.playing&&!state.exporting)pause();
+});
+if(window.IntersectionObserver){
+  new IntersectionObserver(function(en){
+    if(!en[0].isIntersecting&&state.playing&&!state.exporting)pause();
+  },{threshold:0.05}).observe(stage);
+}
 
 /* ---------- clips: load / timeline ---------- */
 function makeClip(kind,fileName,url,el,duration,file){
@@ -2170,7 +2536,7 @@ async function addFiles(files){
   syncAllUI();markDirty();
 }
 function openPicker(){$("fileInput").click()}
-["toolbarUpload","emptyUpload","panelUpload"].forEach(function(id){$(id).addEventListener("click",openPicker)});
+["emptyUpload","panelUpload"].forEach(function(id){$(id).addEventListener("click",openPicker)});
 $("fileInput").addEventListener("change",function(){addFiles(this.files);this.value=""});
 ["dragenter","dragover"].forEach(function(ev){
   stage.addEventListener(ev,function(e){e.preventDefault();stage.classList.add("dragover")});
@@ -2195,7 +2561,10 @@ function renderTimeline(){
     card.setAttribute("role","button");card.setAttribute("tabindex","0");
     card.setAttribute("aria-label","Select clip "+(i+1)+": "+c.fileName);
     var thumb=document.createElement("div");thumb.className="clip-thumb";
-    if(c.kind==="video"){
+    if(c.kind==="scene"){
+      var sc=SCENES[c.sceneType]||SCENES.cinematic;
+      thumb.style.background="linear-gradient(160deg,"+sc.sky[0]+","+sc.sky[1]+","+sc.near+")";
+    }else if(c.kind==="video"){
       var tv=document.createElement("video");
       tv.muted=true;tv.playsInline=true;tv.preload="metadata";tv.src=c.url;
       thumb.appendChild(tv);
@@ -2203,7 +2572,7 @@ function renderTimeline(){
       var ti=document.createElement("img");ti.src=c.url;ti.alt="";thumb.appendChild(ti);
     }
     var badge=document.createElement("span");badge.className="badge";
-    badge.textContent=(i+1)+" · "+(c.kind==="video"?"Video":"Photo");
+    badge.textContent=(i+1)+" · "+(c.kind==="video"?"Video":c.kind==="scene"?"Scene":"Photo");
     thumb.appendChild(badge);card.appendChild(thumb);
     var name=document.createElement("div");name.className="clip-name";name.textContent=c.fileName;card.appendChild(name);
     var dur=document.createElement("div");dur.className="clip-dur";dur.dataset.durFor=c.id;
@@ -2235,7 +2604,7 @@ function renderTimeline(){
   $("emptyState").hidden=state.clips.length>0;
   $("playBtn").disabled=!state.clips.length;
   $("seek").disabled=!state.clips.length;
-  updateMeta();
+  updateMeta();renderTracks();
 }
 function updateMeta(){
   updateQualityUI();
@@ -2248,13 +2617,18 @@ function updateMeta(){
     " · total "+fmt(totalDur())+" · "+state.ratio;
   $("fileMeta").querySelector("b").textContent=c?("Selected: "+c.fileName):"";
 }
+var ucdPending=false;
 function updateClipDurations(){
+  if(ucdPending)return;ucdPending=true;
+  requestAnimationFrame(function(){ucdPending=false;updateClipDurationsNow()});
+}
+function updateClipDurationsNow(){
   state.clips.forEach(function(c){
     var el=document.querySelector('[data-dur-for="'+c.id+'"]');
     if(el)el.textContent=fmt1(clipDur(c))+(c.speed!==1?" · "+c.speed+"×":"");
   });
   $("totalDurLabel").textContent=state.clips.length?("Total "+fmt(totalDur())):"";
-  updateMeta();updateTransport();
+  updateMeta();updateTransport(true);renderTracks();
 }
 function moveClip(id,dir){
   var i=state.clips.findIndex(function(c){return c.id===id}),j=i+dir;
@@ -2262,6 +2636,25 @@ function moveClip(id,dir){
   pushHistory();
   var tmp=state.clips[i];state.clips[i]=state.clips[j];state.clips[j]=tmp;
   renderTimeline();markDirty();
+}
+function fastClone(c){
+  var el;
+  if(c.kind==="video"){
+    el=document.createElement("video");
+    el.playsInline=true;el.setAttribute("webkit-playsinline","");
+    el.preload="metadata";el.src=c.url;
+    el.addEventListener("seeked",markDirty);
+    el.addEventListener("loadeddata",markDirty);
+  }else if(c.kind==="scene"){
+    el=document.createElement("canvas");
+  }else{
+    el=new Image();el.src=c.url;
+  }
+  var copy=Object.assign({},c,{id:newId(),el:el});
+  delete copy._fsKey;delete copy._fsVal;copy._chromaCache=null;
+  clipPool[copy.id]=copy;
+  if(audioGraphOK&&copy.kind==="video")connectSource(copy.el,origGain);
+  return copy;
 }
 async function cloneClip(c){
   var el;
@@ -2275,7 +2668,7 @@ async function cloneClip(c){
 async function duplicateClip(id){
   var c=state.clips.filter(function(x){return x.id===id})[0];if(!c)return;
   pushHistory();
-  var copy=await cloneClip(c);
+  var copy=fastClone(c);
   var i=state.clips.indexOf(c);
   state.clips.splice(i+1,0,copy);state.selectedId=copy.id;
   syncAllUI();markDirty();
@@ -2303,7 +2696,7 @@ $("splitBtn").addEventListener("click",async function(){
     setStatus("Playhead is too close to the clip start/end. Move it to the middle part, then Split.","err");return;
   }
   pushHistory();
-  var copy=await cloneClip(c);
+  var copy=fastClone(c);
   if(c.kind==="video"){
     var splitSrc=c.trimStart+sourceOffset(c,a.local);
     copy.trimStart=splitSrc;copy.trimEnd=c.trimEnd;
@@ -2321,8 +2714,8 @@ $("splitBtn").addEventListener("click",async function(){
 /* ---------- selected-clip UI sync ---------- */
 function syncClipUI(){
   var c=selectedClip(),t=target();
-  $("trimControls").hidden=!!c&&c.kind==="photo";
-  $("photoControls").hidden=!c||c.kind!=="photo";
+  $("trimControls").hidden=!!c&&c.kind!=="video";
+  $("photoControls").hidden=!c||c.kind==="video";
   $("splitBtn").disabled=!c;$("duplicateBtn").disabled=!c;$("deleteClipBtn").disabled=!c;
   if(c&&c.kind==="video"){
     $("trimHint").textContent="Trimming: "+c.fileName+" · final "+fmt1(clipDur(c));
@@ -2382,7 +2775,7 @@ $("trimEnd").addEventListener("input",function(){
   updateClipDurations();syncMedia();markDirty();
 });
 segWire("photoDurSeg","data-dur",function(v){
-  var c=selectedClip();if(c&&c.kind==="photo"){pushHistory();c.photoDur=parseFloat(v)}
+  var c=selectedClip();if(c&&c.kind!=="video"){pushHistory();c.photoDur=parseFloat(v)}
   updateClipDurations();syncClipUI();markDirty();
 });
 toggleWire("zoomToggle",function(on){target().zoom=on;markDirty()});
@@ -2455,7 +2848,7 @@ toggleWire("fadeInToggle",function(on){state.fadeIn=on;markDirty()});
 toggleWire("fadeOutToggle",function(on){state.fadeOut=on;markDirty()});
 
 /* filters & effects galleries — picture-preview tiles */
-var filterCat="All",effectCat="All";
+var filterCat="All",effectCat="All",galleriesBuilt=false,showAllFilters=false,showAllEffects=false;
 function thumbScene(){
   var thumb=document.createElement("span");thumb.className="thumb";thumb.setAttribute("aria-hidden","true");
   var scene=document.createElement("span");scene.className="scene";
@@ -2480,13 +2873,15 @@ function buildCatChips(elId,cats,current,onPick){
   });
 }
 function buildGalleries(){
-  buildCatChips("filterCats",FILTER_CATS,filterCat,function(cat){filterCat=cat;buildGalleries();syncClipUI()});
-  buildCatChips("effectCats",EFFECT_CATS,effectCat,function(cat){effectCat=cat;buildGalleries();syncClipUI()});
+  buildCatChips("filterCats",FILTER_CATS,filterCat,function(cat){filterCat=cat;showAllFilters=false;buildGalleries();syncClipUI()});
+  buildCatChips("effectCats",EFFECT_CATS,effectCat,function(cat){effectCat=cat;showAllEffects=false;buildGalleries();syncClipUI()});
   $("filterCount").textContent="· "+FILTER_LIST.length+" filters";
   $("effectCount").textContent="· "+EFFECT_LIST.length+" effects";
   var fg=$("filterGrid");fg.innerHTML="";
+  var fShown=0,fTotal=0;
   FILTER_LIST.forEach(function(item){
     if(filterCat!=="All"&&item[2]!==filterCat&&item[0]!=="normal")return;
+    fTotal++;if(!showAllFilters&&fShown>=12)return;fShown++;
     var f=FILTERS[item[0]]||FILTERS.normal;
     var b=document.createElement("button");
     b.type="button";b.className="filter-btn";b.setAttribute("data-filter",item[0]);
@@ -2512,9 +2907,17 @@ function buildGalleries(){
     b.appendChild(tileLabel(item[1],item[2]==="All"?"Original":item[2]));
     fg.appendChild(b);
   });
+  if(!showAllFilters&&fTotal>fShown){
+    var fb=document.createElement("button");fb.type="button";fb.className="show-all";
+    fb.textContent="Show all "+fTotal+" filters";
+    fb.addEventListener("click",function(){showAllFilters=true;buildGalleries();syncClipUI()});
+    fg.appendChild(fb);
+  }
   var eg=$("effectGrid");eg.innerHTML="";
+  var eShown=0,eTotal=0;
   EFFECT_LIST.forEach(function(item){
     if(effectCat!=="All"&&item[2]!==effectCat&&item[0]!=="none")return;
+    eTotal++;if(!showAllEffects&&eShown>=12)return;eShown++;
     var b=document.createElement("button");
     b.type="button";b.className="filter-btn fx-"+item[0];
     b.setAttribute("data-effect",item[0]);
@@ -2530,8 +2933,24 @@ function buildGalleries(){
     b.appendChild(tileLabel(item[1],item[2]==="All"?"No effect":item[2]));
     eg.appendChild(b);
   });
+  if(!showAllEffects&&eTotal>eShown){
+    var eb=document.createElement("button");eb.type="button";eb.className="show-all";
+    eb.textContent="Show all "+eTotal+" effects";
+    eb.addEventListener("click",function(){showAllEffects=true;buildGalleries();syncClipUI()});
+    eg.appendChild(eb);
+  }
+  galleriesBuilt=true;
 }
-buildGalleries();
+function ensureGalleries(){
+  if(galleriesBuilt)return;
+  buildGalleries();syncClipUI();
+}
+$("filterCount").textContent="· "+FILTER_LIST.length+" filters";
+$("effectCount").textContent="· "+EFFECT_LIST.length+" effects";
+if(window.matchMedia&&matchMedia("(min-width:1024px)").matches){
+  if(window.requestIdleCallback)requestIdleCallback(ensureGalleries,{timeout:1500});
+  else setTimeout(ensureGalleries,600);
+}
 function applyToTargets(fn){
   if(state.applyScope==="all"&&state.clips.length){
     state.clips.forEach(fn);fn(state.defaults);
@@ -3235,7 +3654,14 @@ $("beatBtn").addEventListener("click",async function(){
       var bx=audio.duration?bt/audio.duration*wc.width:0;
       wx.fillRect(bx,0,2,wc.height);
     });
-    state.beats=beats;renderBeats();markDirty();
+    state.beats=beats;
+    var peakMax=Math.max.apply(null,energies.concat([0.001])),peaks=[];
+    for(var pi2=0;pi2<110;pi2++){
+      var seg=energies.slice(Math.floor(pi2*energies.length/110),
+        Math.max(1,Math.floor((pi2+1)*energies.length/110)));
+      peaks.push(seg.length?Math.max.apply(null,seg)/peakMax:0);
+    }
+    state.wavePeaks=peaks;renderBeats();renderTracks();markDirty();
     $("beatStatus").textContent=beats.length?
       beats.length+" beat markers found. Tap a marker to jump. Turn on Zoom pulse on beats for a beat-synced punch.":
       "No strong beats found in this audio. Try a music file with a clear beat.";
@@ -3894,9 +4320,9 @@ $("resetAllBtn").addEventListener("click",function(){
 /* ---------- export ---------- */
 function pickMime(){
   if(typeof MediaRecorder==="undefined")return null;
-  var candidates=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm",
-    "video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4"];
-  // Safari prefers mp4; Chrome webm. Put mp4 first only when webm unsupported.
+  var candidates=["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4",
+    "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  // MP4 first: saves to iPhone Photos and uploads everywhere. WebM fallback.
   for(var i=0;i<candidates.length;i++){
     try{if(MediaRecorder.isTypeSupported(candidates[i]))return candidates[i]}catch(e){}
   }
@@ -3909,7 +4335,8 @@ function updateExportProgress(){
   $("exportProgressWrap").setAttribute("aria-valuenow",pct);
   $("exportProgressText").textContent=pct+"% — "+exportLabelUsed+" ("+exportDimsUsed.w+" × "+exportDimsUsed.h+") — keep this page open.";
 }
-var exportChunks=[],exportMime="",exportExt="webm",exportHasAudio=false;
+var exportChunks=[],exportMime="",exportExt="mp4",exportHasAudio=false;
+var lastExportFile=null,lastExportUrl="",lastExportName="";
 var exportDimsUsed={w:1080,h:1920},exportLabelUsed="1080p",exportFailed=false;
 function setExportingUI(on){
   $("exportOverlay").hidden=!on;
@@ -3936,7 +4363,7 @@ function startExport(){
   if(mime===null){
     setStatus("Video export is not supported in this browser. Try Chrome or latest Safari.","err");return;
   }
-  clearStatus();$("downloadLink").className="download-link";
+  clearStatus();$("downloadLink").className="download-link";$("savePhotosBtn").hidden=true;
   pause();
   exportDimsUsed=exportDims();
   exportLabelUsed=qualityInfo(state.quality).label;
@@ -4000,12 +4427,22 @@ function startExport(){
       setStatus("Export finished but the file is empty. "+exportFailMessage(exportLabelUsed,exportDimsUsed),"err");return;
     }
     var url=URL.createObjectURL(blob),name="swalii-edit-"+exportLabelUsed.toLowerCase()+"."+exportExt;
+    lastExportFile=null;
+    try{lastExportFile=new File([blob],name,{type:exportMime||blob.type})}catch(e){}
+    lastExportUrl=url;lastExportName=name;
+    var canShareFile=!!(lastExportFile&&navigator.share&&navigator.canShare&&
+      navigator.canShare({files:[lastExportFile]}));
+    var sp=$("savePhotosBtn");
+    sp.hidden=false;
+    sp.textContent=canShareFile?"Save to Photos":"Download video";
     var link=$("downloadLink");
     link.href=url;link.download=name;
     link.textContent="Download your "+exportLabelUsed+" video ("+exportDimsUsed.w+" × "+exportDimsUsed.h+", "+(blob.size/1048576).toFixed(1)+" MB, ."+exportExt+")";
     link.className="download-link show";
-    triggerDownload(url,name);
-    var note="Done! Your "+exportLabelUsed+" video ("+exportDimsUsed.w+" × "+exportDimsUsed.h+") is downloading. If download did not start, tap the green button above.";
+    if(!canShareFile)triggerDownload(url,name);
+    var note=canShareFile?
+      "Done! Tap Save to Photos, then choose Save Video — it goes into your iPhone Photos.":
+      "Done! Your "+exportLabelUsed+" video ("+exportDimsUsed.w+" × "+exportDimsUsed.h+") is downloading. If download did not start, tap the button above.";
     if(state.subOn&&state.subBurn&&state.subtitles.length)
       note+=" Subtitles ("+(state.subLang==="both"?"English + Malayalam":state.subLang==="ml"?"Malayalam":"English")+") are burned into this export.";
     if(exportExt==="webm")note+=" .webm plays on most phones/computers; if Instagram upload fails, export in Safari to get .mp4.";
@@ -4050,10 +4487,457 @@ function finishExport(){
   },180);
 }
 $("exportBtn").addEventListener("click",startExport);
-$("toolbarExport").addEventListener("click",startExport);
+$("savePhotosBtn").addEventListener("click",function(){
+  if(lastExportFile&&navigator.share&&navigator.canShare&&navigator.canShare({files:[lastExportFile]})){
+    navigator.share({files:[lastExportFile],title:"Swalii video"}).then(function(){
+      setStatus("Shared. If you chose Save Video, it is now in Photos.","ok");
+    }).catch(function(err){
+      if(err&&err.name==="AbortError")return;
+      if(lastExportUrl)triggerDownload(lastExportUrl,lastExportName);
+    });
+  }else if(lastExportUrl){
+    triggerDownload(lastExportUrl,lastExportName);
+  }
+});
 $("cancelExport").addEventListener("click",function(){
   state.exportCancel=true;finishExport();
 });
+
+/* ---------- editor shell: tabs, tracks, cut tools, search ---------- */
+var currentTab="edit",trackPps=30,trackTotal=0;
+function isMobile(){return window.matchMedia&&matchMedia("(max-width:1023px)").matches}
+function setTab(name,scroll){
+  currentTab=name;document.body.setAttribute("data-tab",name);
+  if(typeof cardHomes!=="undefined"&&cardHomes.length){
+    var inSheet=cardHomes[0].card.parentNode===$("sheet");
+    if(isMobile()!==inSheet)placeCards();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".card[data-tab]"),function(card){
+    card.classList.toggle("tab-on",card.getAttribute("data-tab")===name);
+  });
+  Array.prototype.forEach.call($("toolBar").querySelectorAll("button[data-tool]"),function(b){
+    b.setAttribute("aria-pressed",b.getAttribute("data-tool")===name?"true":"false");
+  });
+  if(name==="filters"||name==="effects")ensureGalleries();
+  if(scroll!==false){
+    if(isMobile()){window.scrollTo({top:0,behavior:"auto"})}
+    else{
+      var first=document.querySelector('.card[data-tab="'+name+'"]');
+      if(first)first.scrollIntoView({behavior:"auto",block:"start"});
+    }
+  }
+}
+$("toolBar").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-tool]");if(b)setTab(b.getAttribute("data-tool"));
+});
+$("closeBtn").addEventListener("click",function(){
+  if(state.playing&&!state.exporting)pause();
+  setTab("edit",false);window.scrollTo({top:0,behavior:"auto"});
+});
+  /* Edit animation + Audio extract/fade */
+$("animSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-anim]");if(!b)return;
+  pushHistory();
+  var id=b.getAttribute("data-anim");
+  applyToTargets(function(c){c.effect=id});
+  Array.prototype.forEach.call(this.querySelectorAll("button"),function(x){
+    x.setAttribute("aria-pressed",x===b?"true":"false")});
+  syncClipUI();markDirty();
+  var c=selectedClip();
+  if(c&&id!=="none"){state.playhead=clipStarts()[state.clips.indexOf(c)]+0.01;syncMedia();play()}
+  setStatus(id==="none"?"Animation removed.":effectName(id)+" animation applied to selected piece.","ok");
+});
+$("extractAudioBtn").addEventListener("click",function(){
+  var c=selectedClip();
+  if(!c||c.kind!=="video"){
+    setStatus("Select a video clip first, then Extract audio.","err");return;
+  }
+  pushHistory();
+  if(musicUrl&&musicUrl!==c.url){/* keep clip url alive */}
+  musicEl.src=c.url;musicUrl=c.url;musicFile=c.file||null;
+  state.musicName="Extracted audio · "+c.fileName;
+  state.musicOn=true;state.musicLoop=false;
+  ensureAudioGraph();syncSoundUI();syncMedia();renderTracks();markDirty();
+  setStatus("Audio extracted to the audio track. Mute Original video sound if you want only this track, then use Fade in/out.","ok");
+});
+[["fadeInSec","musicFadeIn"],["fadeOutSec","musicFadeOut"]].forEach(function(pair){
+  $(pair[0]).addEventListener("input",function(){
+    state[pair[1]]=parseFloat(this.value);
+    $(pair[0]+"Out").textContent=this.value+" sec";
+    applyVolumes();
+  });
+});
+/* Generate media: prompt -> animated scene clip */
+var genDur=5;
+segWire("genDurSeg","data-gendur",function(v){genDur=parseFloat(v)});
+$("genPresets").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-gen]");if(!b)return;
+  $("genPrompt").value=b.getAttribute("data-gen");
+  $("genSceneBtn").click();
+});
+$("genSceneBtn").addEventListener("click",function(){
+  var prompt=($("genPrompt").value||"").trim()||"cinematic scene";
+  var p=prompt.toLowerCase(),type="cinematic";
+  if(/snow|cold|winter|mountain snow/.test(p))type="snow";
+  else if(/ocean|beach|sea|wave|summer/.test(p))type="ocean";
+  else if(/neon|city|night|cyber/.test(p))type="neon";
+  else if(/wedding|love|pink|romance/.test(p))type="wedding";
+  else if(/product|ad |spotlight|sale|new/.test(p))type="product";
+  else if(/travel|sunset|road|trip|mountain/.test(p))type="travel";
+  var title="";
+  var m=prompt.match(/title\s+([A-Za-z0-9 ]{1,24})/i)||prompt.match(/"([^"]{1,24})"/);
+  if(m)title=m[1].trim().toUpperCase();
+  else title=prompt.split(/[,\n]/)[0].trim().split(/\s+/).slice(0,3).join(" ").toUpperCase();
+  pushHistory();
+  var clip=makeClip("scene","Animated scene · "+type,"",document.createElement("canvas"),0,null);
+  clip.sceneType=type;clip.sceneTitle=title;clip.scenePrompt=prompt;
+  clip.photoDur=genDur;clip.zoom=false;clip.filter="normal";clip.effect="none";
+  var act=activeAt(state.playhead);
+  var idx=act.length?act[act.length-1].index:state.clips.length-1;
+  state.clips.splice(idx+1,0,clip);state.selectedId=clip.id;
+  state.playhead=clipStarts()[state.clips.indexOf(clip)]+0.01;
+  syncAllUI();syncMedia();markDirty();updateTransport(true);play();
+  $("genResult").textContent="Animated scene created ("+type+", "+genDur+" sec, title \u201C"+title+"\u201D). It is on your timeline — trim, filter, add text/music, then Export.";
+  setStatus("Animated scene added to timeline. Press Export when ready.","ok");
+  setTab("edit");
+});
+/* move tool cards into the scrolling sheet on phones; back to columns on desktop */
+var cardHomes=[];
+Array.prototype.forEach.call(document.querySelectorAll(".card[data-tab]"),function(card){
+  cardHomes.push({card:card,parent:card.parentNode,next:card.nextSibling});
+});
+function placeCards(){
+  var sheet=$("sheet");
+  var inSheet=cardHomes.length&&cardHomes[0].card.parentNode===sheet;
+  if(isMobile()===!!inSheet){renderTracks();return}
+  if(isMobile()){
+    cardHomes.forEach(function(h){sheet.appendChild(h.card)});
+  }else{
+    cardHomes.forEach(function(h){
+      if(h.next&&h.next.parentNode===h.parent)h.parent.insertBefore(h.card,h.next);
+      else h.parent.appendChild(h.card);
+    });
+    ensureGalleries();
+  }
+  renderTracks();
+}
+if(window.matchMedia){
+  var mq=matchMedia("(max-width:1023px)");
+  if(mq.addEventListener)mq.addEventListener("change",placeCards);
+}
+placeCards();
+window.addEventListener("resize",function(){placeCards()});
+setTab("edit",false);window.scrollTo({top:0,behavior:"auto"});
+$("qualityPill").addEventListener("click",function(){setTab("export")});
+$("fullBtn").addEventListener("click",function(){
+  var el=$("stage");
+  if(el.requestFullscreen)el.requestFullscreen().catch(function(){});
+  else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+  else setStatus("Full screen is not available in this browser.","err");
+});
+/* search tools */
+var TOOLS=[
+ ["Add videos / photos","edit"],["Cut into pieces · Split","edit"],["Auto cut 1 / 2 / 3 sec","edit"],
+ ["Reel themes","edit"],["Trim & split","edit"],["Speed · slow motion","edit"],["Frame & crop · ratio","edit"],
+ ["Transitions · fade","edit"],["AI Prompt Edit","ai"],["Reference style match","ai"],
+ ["Filters","filters"],["Effects","effects"],["Adjust brightness / colour","effects"],
+ ["Text overlays","text"],["Stickers","overlay"],["Pro tools · mask · chroma key","overlay"],
+ ["Subtitles · English / Malayalam","captions"],["Auto captions","captions"],
+ ["Music & voiceover","audio"],["Project save / load","export"],["Export video · quality","export"]
+];
+function renderSearch(q){
+  var list=$("searchList");list.innerHTML="";
+  TOOLS.filter(function(t){return !q||t[0].toLowerCase().indexOf(q.toLowerCase())!==-1})
+  .forEach(function(t){
+    var b=document.createElement("button");b.type="button";b.textContent=t[0];
+    b.addEventListener("click",function(){$("searchSheet").hidden=true;setTab(t[1])});
+    list.appendChild(b);
+  });
+  if(!list.children.length)list.innerHTML='<p class="hint">No tool found. Try: filter, music, subtitle, speed.</p>';
+}
+$("searchBtn").addEventListener("click",function(){
+  $("searchSheet").hidden=false;renderSearch("");
+  setTimeout(function(){$("searchInput").focus()},60);
+});
+$("searchClose").addEventListener("click",function(){$("searchSheet").hidden=true});
+$("searchSheet").addEventListener("click",function(e){if(e.target===this)this.hidden=true});
+$("searchInput").addEventListener("input",function(){renderSearch(this.value.trim())});
+
+/* ---------- timeline tracks ---------- */
+function movePlayhead(){
+  var line=$("playheadLine");if(!line)return;
+  if(!trackTotal){line.hidden=true;return}
+  line.hidden=false;
+  line.style.left=(14+state.playhead*trackPps)+"px";
+  if(state.playing){
+    var sc=$("tracksScroll"),x=state.playhead*trackPps;
+    if(x<sc.scrollLeft+10||x>sc.scrollLeft+sc.clientWidth-40)
+      sc.scrollLeft=Math.max(0,x-60);
+  }
+}
+function blockEl(cls,left,width,label){
+  var b=document.createElement("button");b.type="button";b.className=cls;
+  b.style.left=left+"px";b.style.width=Math.max(14,width)+"px";
+  if(label!=null)b.textContent=label;
+  return b;
+}
+function renderTracks(){
+  var inner=$("tracksInner"),clipTrack=$("clipTrack"),textTrack=$("textTrack"),fxTrack=$("fxTrack");
+  if(!inner)return;
+  var total=totalDur();trackTotal=total;
+  var avail=Math.max(200,$("tracksScroll").clientWidth-28);
+  trackPps=total>0?clamp(avail/total,16,56):30;
+  inner.style.width=(total*trackPps+28)+"px";
+  /* ruler */
+  var ruler=$("ruler");ruler.innerHTML="";
+  var step=trackPps>=44?1:trackPps>=26?2:trackPps>=17?5:10;
+  for(var t=0;t<=total+0.01;t+=step){
+    var sp=document.createElement("span");sp.style.left=(t*trackPps)+"px";if(t===0)sp.style.transform="none";sp.textContent=fmt2(t);
+    ruler.appendChild(sp);
+    var tick=document.createElement("i");tick.style.left=(t*trackPps)+"px";ruler.appendChild(tick);
+  }
+  /* clips */
+  clipTrack.innerHTML="";textTrack.innerHTML="";fxTrack.innerHTML="";
+  var starts=clipStarts(),many=state.clips.length>14;
+  if(!state.clips.length){
+    clipTrack.innerHTML='<div class="tracks-empty">No clips yet — tap ＋ Add</div>';
+  }
+  state.clips.forEach(function(c,i){
+    var d=clipDur(c),left=starts[i]*trackPps,w=d*trackPps-2;
+    var b=blockEl("clip-block"+(c.id===state.selectedId?" selected":""),left,w);
+    b.setAttribute("aria-label","Clip "+(i+1)+" "+c.fileName+" "+fmt1(d));
+    if(!many){
+      if(c.kind==="scene"){
+        var sc2=SCENES[c.sceneType]||SCENES.cinematic;
+        b.style.background="linear-gradient(140deg,"+sc2.sky[0]+","+sc2.sky[1]+","+sc2.near+")";
+      }else if(c.kind==="photo"){var im=document.createElement("img");im.src=c.url;im.alt="";b.appendChild(im)}
+      else{
+        var tv=document.createElement("video");
+        tv.muted=true;tv.playsInline=true;tv.preload="metadata";tv.src=c.url;
+        tv.addEventListener("loadedmetadata",function(){try{tv.currentTime=Math.min(c.trimStart+0.1,tv.duration||0)}catch(e){}});
+        b.appendChild(tv);
+      }
+    }
+    var lab=document.createElement("span");lab.className="cb-label";
+    lab.textContent=(i+1)+(c.speed!==1?" · "+c.speed+"×":"")+" · "+fmt1(d);
+    b.appendChild(lab);
+    ["l","r"].forEach(function(side){
+      var h=document.createElement("span");h.className="trim-handle "+side;h.textContent="⋮";
+      h.setAttribute("data-side",side);b.appendChild(h);
+    });
+    b.addEventListener("click",function(e){
+      if(e.target.classList.contains("trim-handle"))return;
+      state.selectedId=c.id;state.playhead=starts[i]+0.01;
+      syncAllUI();syncMedia();markDirty();updateTransport(true);
+    });
+    clipTrack.appendChild(b);
+    /* effect / filter block */
+    var hasFx=(c.effect&&c.effect!=="none")||(c.filter&&c.filter!=="normal");
+    var fx=blockEl("fx-block"+(hasFx?"":" plain"),left,w,
+      hasFx?((c.effect&&c.effect!=="none")?effectName(c.effect):filterName(c.filter)):"No effect");
+    fx.addEventListener("click",function(){
+      state.selectedId=c.id;syncAllUI();setTab(hasFx?"effects":"filters");
+    });
+    fxTrack.appendChild(fx);
+  });
+  /* add-clip + at end */
+  var add=document.createElement("button");add.type="button";add.className="add-clip-btn";
+  add.textContent="+";add.setAttribute("aria-label","Add videos or photos");
+  add.style.left=(total*trackPps+4)+"px";
+  add.addEventListener("click",openPicker);
+  clipTrack.appendChild(add);
+  /* audio */
+  $("audioTrack").style.width=Math.max(160,total*trackPps)+"px";
+  renderWaveBars();
+  $("audioLabel").textContent=state.musicName?("♪ "+state.musicName):
+    (state.voiceName?("Voice: "+state.voiceName):"Original audio");
+  /* text + subtitles */
+  var hasText=false;
+  state.texts.forEach(function(tx){
+    if(!tx.text.trim())return;hasText=true;
+    var st=tx.always?0:tx.start,en=tx.always?total:tx.end;
+    var tb=blockEl("text-block",st*trackPps,(en-st)*trackPps-2,"T "+tx.text.trim());
+    tb.addEventListener("click",function(){setTab("text")});
+    textTrack.appendChild(tb);
+  });
+  state.subtitles.slice(0,40).forEach(function(su){
+    hasText=true;
+    var label=(su.en||su.ml||"Subtitle").trim();
+    var sb=blockEl("text-block",su.start*trackPps,(su.end-su.start)*trackPps-2,label);
+    sb.addEventListener("click",function(){setTab("captions")});
+    textTrack.appendChild(sb);
+  });
+  if(!hasText){
+    var at=blockEl("text-block",0,Math.max(120,total*trackPps-2),"+ Add text");
+    at.addEventListener("click",function(){setTab("text")});
+    textTrack.appendChild(at);
+  }
+  movePlayhead();
+}
+function renderWaveBars(){
+  var track=$("audioTrack"),old=track.querySelector(".wave-bars");
+  if(old)old.remove();
+  var peaks=state.wavePeaks;
+  if(!peaks||!peaks.length)return; /* no fake waveform: plain labelled track */
+  var wrap=document.createElement("div");wrap.className="wave-bars";
+  wrap.style.background="none";wrap.style.display="flex";wrap.style.alignItems="center";wrap.style.gap="2px";
+  wrap.style.webkitMaskImage="none";wrap.style.maskImage="none";wrap.style.padding="0 4px";
+  peaks.forEach(function(pk){
+    var bar=document.createElement("i");
+    bar.style.cssText="flex:1;background:#1ec8dc;border-radius:2px;min-width:2px;height:"+
+      Math.max(12,Math.min(100,pk*100))+"%";
+    wrap.appendChild(bar);
+  });
+  track.insertBefore(wrap,track.firstChild);
+}
+/* drag on tracks to seek; drag clip edges to trim */
+(function(){
+  var inner=$("tracksInner"),drag=null;
+  function timeAt(e){
+    var r=inner.getBoundingClientRect();
+    return clamp((e.clientX-r.left-14)/trackPps,0,totalDur());
+  }
+  inner.addEventListener("pointerdown",function(e){
+    if(!state.clips.length)return;
+    var handle=e.target.closest?e.target.closest(".trim-handle"):null;
+    if(handle){
+      var block=handle.closest(".clip-block");
+      var idx=Array.prototype.indexOf.call($("clipTrack").children,block);
+      var c=state.clips[idx];if(!c)return;
+      pushHistory();
+      drag={type:"trim",clip:c,side:handle.getAttribute("data-side"),x:e.clientX,
+        ts:c.trimStart,te:c.trimEnd,pd:c.photoDur};
+      state.selectedId=c.id;
+      e.preventDefault();return;
+    }
+    if(e.target.closest("button"))return;
+    drag={type:"seek"};
+    state.playhead=timeAt(e);updateTransport(true);markDirty();
+  });
+  window.addEventListener("pointermove",function(e){
+    if(!drag)return;
+    if(drag.type==="seek"){
+      state.playhead=timeAt(e);updateTransport(true);markDirty();
+    }else{
+      var c=drag.clip,dt=(e.clientX-drag.x)/trackPps;
+      if(c.kind==="video"){
+        if(drag.side==="l")c.trimStart=clamp(drag.ts+dt*c.speed,0,c.trimEnd-0.25);
+        else c.trimEnd=clamp(drag.te+dt*c.speed,c.trimStart+0.25,c.duration||drag.te);
+      }else if(drag.side==="r"){
+        c.photoDur=clamp(drag.pd+dt,0.5,30);
+      }
+      state.playhead=clamp(state.playhead,0,totalDur());
+      updateClipDurations();syncMedia();markDirty();
+    }
+  });
+  window.addEventListener("pointerup",function(){
+    if(!drag)return;
+    if(drag.type==="seek")syncMedia();
+    if(drag.type==="trim"){syncAllUI();markDirty()}
+    drag=null;
+  });
+})();
+
+/* ---------- cut tools ---------- */
+function cutClipInto(c,points){
+  /* points: local timeline seconds inside clip; returns pieces array */
+  var dur=clipDur(c);
+  points=points.filter(function(p){return p>0.24&&p<dur-0.24}).sort(function(a,b){return a-b});
+  var clean=[];points.forEach(function(p){
+    if(!clean.length||p-clean[clean.length-1]>0.24)clean.push(p)});
+  if(!clean.length)return[c];
+  var bounds=[0].concat(clean,[dur]),pieces=[];
+  var srcBounds=bounds.map(function(b){return c.trimStart+sourceOffset(c,b)});
+  for(var i=0;i<bounds.length-1;i++){
+    var piece=i===0?c:fastClone(c);
+    if(c.kind==="video"){
+      piece.trimStart=srcBounds[i];
+      piece.trimEnd=srcBounds[i+1];
+    }else{
+      piece.photoDur=Math.max(0.25,bounds[i+1]-bounds[i]);
+    }
+    pieces.push(piece);
+  }
+  return pieces;
+}
+function replaceWithPieces(c,pieces){
+  var i=state.clips.indexOf(c);
+  state.clips.splice.apply(state.clips,[i,1].concat(pieces));
+}
+function autoCut(sec){
+  if(!state.clips.length){setStatus("Add a video first, then Auto cut.","err");return}
+  var targets=selectedClip()?[selectedClip()]:state.clips.slice();
+  var totalPieces=state.clips.length;
+  targets.forEach(function(c){totalPieces+=Math.floor(clipDur(c)/sec)});
+  if(totalPieces>90){setStatus("That would make too many pieces (over 90). Pick a longer cut time or a shorter clip.","err");return}
+  pushHistory();pause();
+  var made=0;
+  targets.forEach(function(c){
+    var pts=[];for(var t=sec;t<clipDur(c)-0.24;t+=sec)pts.push(t);
+    var pieces=cutClipInto(c,pts);made+=pieces.length;
+    replaceWithPieces(c,pieces);
+  });
+  state.selectedId=state.clips[0].id;state.playhead=0;
+  syncAllUI();syncMedia();markDirty();updateTransport(true);
+  setStatus("Auto cut done: "+state.clips.length+" pieces, every "+sec+" sec. Tap a piece to edit, copy or delete it.","ok");
+}
+function beatCut(){
+  if(!state.clips.length){setStatus("Add a video first, then Beat cut.","err");return}
+  if(!state.beats||!state.beats.length){
+    if(musicFile){$("beatBtn").click();
+      setStatus("Detecting beats from your music… tap Beat cut again in a few seconds.","ok");}
+    else setStatus("Add music in Audio, then Overlay → Detect beats, then Beat cut.","err");
+    return;
+  }
+  pushHistory();pause();
+  var starts=clipStarts(),snapshot=state.clips.slice(),cuts=0;
+  snapshot.forEach(function(c,i){
+    var pts=state.beats.map(function(b){return b-starts[i]});
+    var pieces=cutClipInto(c,pts);cuts+=pieces.length-1;
+    replaceWithPieces(c,pieces);
+  });
+  if(!cuts){setStatus("No beats fall inside your clips. Try detecting beats again.","err");return}
+  state.selectedId=state.clips[0].id;state.playhead=0;
+  syncAllUI();syncMedia();markDirty();updateTransport(true);
+  setStatus("Beat cut done: "+cuts+" cuts on the beat, "+state.clips.length+" pieces.","ok");
+}
+$("autoCutSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-autocut]");if(b)autoCut(parseFloat(b.getAttribute("data-autocut")));
+});
+$("beatCutBtn").addEventListener("click",beatCut);
+function doSplit(){
+  if(!state.clips.length){setStatus("Add a video first, then Split.","err");openPicker();return}
+  $("splitBtn").click();
+}
+$("bigSplitBtn").addEventListener("click",doSplit);
+$("quickSplit").addEventListener("click",doSplit);
+function doDup(){if(state.selectedId)duplicateClip(state.selectedId);
+  else setStatus("Tap a clip piece first, then Copy.","err")}
+function doDel(){if(state.selectedId){deleteClip(state.selectedId);
+    setStatus("Piece deleted. Undo brings it back.","ok")}
+  else setStatus("Tap a clip piece first, then Delete.","err")}
+$("quickDup").addEventListener("click",doDup);
+$("quickDup2").addEventListener("click",doDup);
+$("quickDel").addEventListener("click",doDel);
+$("quickDel2").addEventListener("click",doDel);
+$("quickAdd").addEventListener("click",openPicker);
+$("themeGrid").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  var theme=b.getAttribute("data-theme"),preset=b.getAttribute("data-preset-theme");
+  if(theme){
+    var tb=document.querySelector('#templateGrid button[data-template="'+theme+'"]');
+    if(tb)tb.click();
+  }else if(preset){
+    var pb=document.querySelector('#presetGrid button[data-preset="'+preset+'"]');
+    if(pb)pb.click();
+  }
+});
+/* top Export opens the export tab (quality + big Export button) */
+$("toolbarExport").addEventListener("click",function(){
+  if(!state.clips.length){setStatus("Add videos or photos first, then Export.","err");openPicker();return}
+  setTab("export");
+});
+setTab("edit",false);
 
 /* ---------- sync all + init ---------- */
 function syncAllUI(){
@@ -4075,6 +4959,7 @@ function syncAllUI(){
   syncSoundUI();
   updateTransport();
   applyPreviewCssFilter();
+  renderTracks();syncUndoBtns();
 }
 addText();
 syncAllUI();

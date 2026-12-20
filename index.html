@@ -16,7 +16,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{background:var(--bg);color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Malayalam",sans-serif;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Malayalam","Noto Sans Devanagari","Noto Sans Arabic","Noto Sans Tamil",sans-serif;
     padding-bottom:var(--bottom-pad)}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer}
@@ -337,6 +337,20 @@
     background:var(--panel2);font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
   .analysis{font-size:13px;color:var(--muted);line-height:1.7;margin:10px 0 0;padding-left:18px}
   .analysis b{color:var(--text)}
+  /* Translate panel */
+  .tr-panel{border:1px solid #1d4b54;background:#12262b;border-radius:16px;padding:14px;margin-top:14px}
+  .tr-panel .sub-head{margin-top:0;font-size:16px}
+  .tr-panel .hint{margin-bottom:10px}
+  .tr-dir{display:flex;align-items:center;gap:8px;margin:10px 0 2px}
+  .tr-dir .tr-from,.tr-dir .tr-to{flex:1;min-width:0;text-align:center;background:var(--panel2);
+    border:1px solid var(--line);border-radius:12px;padding:9px 4px;font-weight:900;font-size:14px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tr-swap{width:48px;height:48px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);
+    font-size:20px;font-weight:900;flex:none;display:grid;place-items:center}
+  .tr-swap:active{transform:scale(.94)}
+  .tr-status{font-size:13.5px;line-height:1.6;color:#cfeef4;margin:10px 2px 0}
+  .tr-status b{color:#fff}
+  .lang-seg button{flex:1 1 30%;padding:0 6px;font-size:13.5px}
   @media (min-width:1024px){
     .layout{grid-template-columns:340px minmax(0,1fr) 360px;
       grid-template-areas:"left stage right";align-items:start;
@@ -743,6 +757,14 @@
           <span class="t-label">Slow zoom<span class="t-sub">Photo slowly zooms in</span></span>
           <button class="switch" id="zoomToggle" type="button" aria-pressed="true" aria-label="Slow zoom"></button>
         </div>
+        <p class="field-label">Photo to video motion</p>
+        <div class="seg" id="photoZoomSeg" role="group" aria-label="Photo motion preset">
+          <button type="button" data-photozoom="in">Zoom in</button>
+          <button type="button" data-photozoom="out">Zoom out</button>
+          <button type="button" data-photozoom="panl">Pan ←</button>
+          <button type="button" data-photozoom="panr">Pan →</button>
+          <button type="button" data-photozoom="none">Still</button>
+        </div>
       </div>
       <div class="btn-row">
         <button class="btn" id="splitBtn" type="button" disabled>Split at playhead</button>
@@ -755,6 +777,7 @@
     <section class="card" data-tab="edit">
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>Speed <span style="color:var(--muted);font-weight:600">(selected clip)</span></h2>
       <div class="seg" id="speedSeg" role="group" aria-label="Clip speed" style="margin-top:10px">
+        <button type="button" data-speed="0.25" aria-pressed="false">0.25×</button>
         <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
         <button type="button" data-speed="0.75" aria-pressed="false">0.75×</button>
         <button type="button" data-speed="1" aria-pressed="true">1×</button>
@@ -762,7 +785,12 @@
         <button type="button" data-speed="2" aria-pressed="false">2×</button>
       </div>
       <div class="btn-row">
+        <button class="btn primary" id="smoothSlowBtn" type="button">Smooth slow-mo 0.5×</button>
         <button class="btn" id="reverseBtn" type="button">Reverse video</button>
+      </div>
+      <div class="toggle-row">
+        <span class="t-label">Smooth motion blend<span class="t-sub">Blends frames for smoother slow-mo in preview + export. Frame-blend smoothing, not true AI slow-motion.</span></span>
+        <button class="switch" id="smoothSlowToggle" type="button" aria-pressed="false" aria-label="Smooth motion blend"></button>
       </div>
       <p class="hint" style="margin-top:10px">Reverse is <b>not available</b> in a browser editor — it needs server processing, so it cannot be exported here.</p>
     </section>
@@ -891,6 +919,12 @@
         <div class="slider-head"><label for="chromaTol">Key strength</label><output id="chromaTolOut">42</output></div>
         <input type="range" id="chromaTol" min="10" max="110" value="42" step="1">
       </div>
+      <div class="btn-row">
+        <button class="btn" id="chromaGreenBtn" type="button">Green screen</button>
+        <button class="btn" id="chromaBlueBtn" type="button">Blue screen</button>
+        <button class="btn" id="chromaPickBtn" type="button" aria-pressed="false">Pick colour from frame</button>
+      </div>
+      <p class="hint" style="margin-top:8px">Pick colour: tap the button, then tap the background colour in the preview.</p>
 
       <p class="sub-head">Mask shape &amp; blend mode</p>
       <div class="seg" id="maskSeg" role="group" aria-label="Mask shape">
@@ -964,6 +998,84 @@
         <button class="switch" id="noiseToggle" type="button" aria-pressed="false" aria-label="Noise reduction"></button>
       </div>
       <p class="hint" style="margin-top:8px">LUT-style colour presets (Kodak, Fuji, Teal &amp; Orange, Bleach, Pastel, Moody) are in Filters above — combine with filter intensity.</p>
+    </section>
+
+    <section class="card" data-tab="overlay">
+      <h2>Creator tools <span class="exp-badge">NEW</span></h2>
+      <p class="hint">Fast on-device tools. Everything here is inside the export, with <b>no watermark</b>.</p>
+
+      <p class="sub-head">Auto remove silence</p>
+      <p class="hint">Analyses the selected video's sound and cuts out quiet gaps, keeping the talking parts as pieces on your timeline. Undo brings the full clip back.</p>
+      <div class="seg" id="silenceSeg" role="group" aria-label="Silence sensitivity">
+        <button type="button" data-silence="gentle" aria-pressed="false">Gentle</button>
+        <button type="button" data-silence="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-silence="strong" aria-pressed="false">Strong</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="silenceBtn" type="button">✂ Auto remove silence</button>
+      </div>
+      <p class="track-name" id="silenceStatus" aria-live="polite"></p>
+
+      <p class="sub-head">Face blur &amp; object brush</p>
+      <p class="hint">Auto face blur finds faces in the current frame where the browser supports it. Or turn the brush on and drag over any face/object in the preview. Regions stay fixed for the whole selected clip — for a moving object, split the clip and brush each piece. “Remove try” fills with mirrored surroundings; it is not true AI inpainting.</p>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn primary" id="faceBlurBtn" type="button">Auto face blur</button>
+        <button class="btn" id="brushBtn" type="button" aria-pressed="false">🖌 Brush: off</button>
+      </div>
+      <p class="field-label">Brush style</p>
+      <div class="seg" id="brushModeSeg" role="group" aria-label="Brush style">
+        <button type="button" data-brushmode="blur" aria-pressed="true">Blur</button>
+        <button type="button" data-brushmode="pixel" aria-pressed="false">Pixel</button>
+        <button type="button" data-brushmode="cover" aria-pressed="false">Cover</button>
+        <button type="button" data-brushmode="remove" aria-pressed="false">Remove try</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><label for="brushSize">Brush size</label><output id="brushSizeOut">14</output></div>
+        <input type="range" id="brushSize" min="5" max="34" value="14" step="1">
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="brushUndoBtn" type="button">Undo last brush</button>
+        <button class="btn danger" id="brushClearBtn" type="button">Clear all</button>
+      </div>
+      <p class="track-name" id="brushStatus" aria-live="polite"></p>
+
+      <p class="sub-head">Thumbnail maker</p>
+      <p class="hint">Uses the current preview frame. Move the playhead to the best frame, type a big title, make the cover, save it.</p>
+      <input class="txt-input" id="thumbTitle" type="text" maxlength="60" placeholder="Thumbnail title… e.g. COLD! ❄" aria-label="Thumbnail title">
+      <div class="seg" id="thumbStyleSeg" role="group" aria-label="Thumbnail style" style="margin-top:8px">
+        <button type="button" data-thumbstyle="bold" aria-pressed="true">Bold white</button>
+        <button type="button" data-thumbstyle="yellow" aria-pressed="false">Yellow pop</button>
+        <button type="button" data-thumbstyle="neon" aria-pressed="false">Neon</button>
+        <button type="button" data-thumbstyle="minimal" aria-pressed="false">Minimal</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="thumbBtn" type="button">Make thumbnail</button>
+        <button class="btn" id="thumbSaveBtn" type="button" hidden>Save thumbnail</button>
+      </div>
+      <img id="thumbPreview" alt="Thumbnail preview" hidden style="width:100%;border-radius:14px;margin-top:10px;border:1px solid var(--line)">
+      <p class="track-name" id="thumbStatus" aria-live="polite"></p>
+
+      <p class="sub-head">Viral title &amp; hashtags</p>
+      <p class="hint">Type your topic, pick a category, get ready titles + hashtags to copy into Instagram / YouTube.</p>
+      <input class="txt-input" id="viralTopic" type="text" maxlength="80" placeholder="Topic… e.g. Manali snow trip with friends" aria-label="Video topic">
+      <div class="chips" id="viralCat" role="group" aria-label="Video category">
+        <button type="button" class="chip" data-viralcat="travel" aria-pressed="true">Travel</button>
+        <button type="button" class="chip" data-viralcat="malayalam" aria-pressed="false">Malayalam</button>
+        <button type="button" class="chip" data-viralcat="dubai" aria-pressed="false">Dubai / Gulf life</button>
+        <button type="button" class="chip" data-viralcat="food" aria-pressed="false">Food</button>
+        <button type="button" class="chip" data-viralcat="motivation" aria-pressed="false">Motivation</button>
+        <button type="button" class="chip" data-viralcat="product" aria-pressed="false">Product</button>
+        <button type="button" class="chip" data-viralcat="funny" aria-pressed="false">Funny</button>
+      </div>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn primary" id="viralBtn" type="button">Generate titles + hashtags</button>
+      </div>
+      <textarea id="viralTitles" rows="6" readonly placeholder="Titles will appear here…" aria-label="Generated titles" style="margin-top:10px"></textarea>
+      <div class="btn-row">
+        <button class="btn" id="viralCopyTitles" type="button">Copy titles</button>
+        <button class="btn" id="viralCopyTags" type="button">Copy hashtags</button>
+      </div>
+      <textarea id="viralTags" rows="4" readonly placeholder="Hashtags will appear here…" aria-label="Generated hashtags" style="margin-top:10px"></textarea>
     </section>
 
     <section class="card" data-tab="effects">
@@ -1072,15 +1184,18 @@
 
     <section class="card" data-tab="captions" id="subtitlesCard">
       <div class="card-head">
-        <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h6M7 16h10"/></svg>Subtitles · English / Malayalam</h2>
+        <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h6M7 16h10"/></svg>Captions &amp; Translate</h2>
         <button class="btn small primary" id="addSubBtn" type="button">+ Add line</button>
       </div>
-      <p class="hint">Add timed subtitle lines in English, Malayalam, or both. Preview follows the playhead — the playing line lights up below. Subtitles are <b>burned into the export</b> when that switch is on.</p>
-      <p class="field-label" style="margin-top:0">Subtitle language</p>
-      <div class="seg" id="subLangSeg" role="group" aria-label="Subtitle language">
-        <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <p class="hint">Malayalam video? Auto-caption it, translate the lines to English / Hindi / Arabic / Tamil, show <b>both languages</b> on the video, and hear the translation spoken. English → Malayalam works too. Subtitles are <b>burned into the export</b> when that switch is on.</p>
+      <p class="field-label" style="margin-top:0">Show on video</p>
+      <div class="seg lang-seg" id="subLangSeg" role="group" aria-label="Subtitle language shown on video">
         <button type="button" data-lang="ml" aria-pressed="false">Malayalam മലയാളം</button>
-        <button type="button" data-lang="both" aria-pressed="false">Both</button>
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="hi" aria-pressed="false">Hindi हिन्दी</button>
+        <button type="button" data-lang="ar" aria-pressed="false">Arabic العربية</button>
+        <button type="button" data-lang="ta" aria-pressed="false">Tamil தமிழ்</button>
+        <button type="button" data-lang="both" aria-pressed="false">Both languages</button>
       </div>
       <div class="toggle-row" style="margin-top:6px">
         <span class="t-label">Show subtitles</span>
@@ -1091,11 +1206,98 @@
         <button class="switch" id="subBurnToggle" type="button" aria-pressed="true" aria-label="Burn subtitles into export"></button>
       </div>
 
+      <div class="tr-panel" id="translatePanel">
+        <p class="sub-head">🌐 Translate subtitles <span class="exp-badge">NEW</span></p>
+        <p class="hint"><b>Step 1:</b> get the words — auto-caption the video, paste a script below, or type lines. <b>Step 2:</b> pick languages and tap Translate. <b>Step 3:</b> check each line and edit — translation is never 100% perfect.</p>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn" id="trAutoMlBtn" type="button">● Step 1 · Auto-caption Malayalam</button>
+        </div>
+        <div class="chips" id="trQuick" role="group" aria-label="Quick translate direction">
+          <button type="button" class="chip" data-trpair="ml>en">Malayalam → English</button>
+          <button type="button" class="chip" data-trpair="ml>hi">Malayalam → Hindi</button>
+          <button type="button" class="chip" data-trpair="ml>ar">Malayalam → Arabic</button>
+          <button type="button" class="chip" data-trpair="ml>ta">Malayalam → Tamil</button>
+          <button type="button" class="chip" data-trpair="en>ml">English → Malayalam</button>
+        </div>
+        <div class="tr-dir">
+          <div class="tr-from" id="trFromLabel">Malayalam മലയാളം</div>
+          <button class="tr-swap" id="trSwapBtn" type="button" aria-label="Swap translate direction">⇄</button>
+          <div class="tr-to" id="trToLabel">English</div>
+        </div>
+        <p class="field-label">From language</p>
+        <div class="seg lang-seg" id="trFromSeg" role="group" aria-label="Translate from language">
+          <button type="button" data-trfrom="ml" aria-pressed="true">Malayalam</button>
+          <button type="button" data-trfrom="en" aria-pressed="false">English</button>
+          <button type="button" data-trfrom="hi" aria-pressed="false">Hindi</button>
+          <button type="button" data-trfrom="ar" aria-pressed="false">Arabic</button>
+          <button type="button" data-trfrom="ta" aria-pressed="false">Tamil</button>
+        </div>
+        <p class="field-label">To language</p>
+        <div class="seg lang-seg" id="trToSeg" role="group" aria-label="Translate to language">
+          <button type="button" data-trto="ml" aria-pressed="false">Malayalam</button>
+          <button type="button" data-trto="en" aria-pressed="true">English</button>
+          <button type="button" data-trto="hi" aria-pressed="false">Hindi</button>
+          <button type="button" data-trto="ar" aria-pressed="false">Arabic</button>
+          <button type="button" data-trto="ta" aria-pressed="false">Tamil</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary export-btn" id="translateBtn" type="button">Translate all lines</button>
+        </div>
+        <div class="toggle-row">
+          <span class="t-label">Keep my edited lines<span class="t-sub">Only fill empty translated lines</span></span>
+          <button class="switch" id="trKeepToggle" type="button" aria-pressed="false" aria-label="Keep edited translated lines"></button>
+        </div>
+        <p class="field-label">On the video show</p>
+        <div class="seg" id="trShowSeg" role="group" aria-label="Show original, translated, or both">
+          <button type="button" data-trshow="both" aria-pressed="false">Both languages</button>
+          <button type="button" data-trshow="target" aria-pressed="false">Translated only</button>
+          <button type="button" data-trshow="source" aria-pressed="false">Original only</button>
+        </div>
+        <p class="tr-status" id="trStatus" aria-live="polite">Uses your browser's built-in Translator when available (Chrome, some languages — first use may download a language pack). Otherwise a built-in dictionary translates common words and phrases on your device. Words it does not know stay as they are, so always check and edit each line below.</p>
+        <p class="sub-head">Paste a translation instead</p>
+        <p class="hint">For best quality: copy the original lines, translate them in any translator app, paste the result here — one line per subtitle line, same order.</p>
+        <div class="btn-row" style="margin-top:0">
+          <button class="btn" id="trCopyBtn" type="button">Copy original lines</button>
+        </div>
+        <textarea id="trPasteText" rows="4" placeholder="Paste translated lines here — one line for each subtitle line, same order." aria-label="Paste translated lines" style="margin-top:10px"></textarea>
+        <div class="btn-row">
+          <button class="btn primary" id="trPasteApplyBtn" type="button">Apply pasted translation</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="trSrtBothBtn" type="button">Export .srt · both languages</button>
+          <button class="btn" id="trSrtTargetBtn" type="button">Export .srt · translated only</button>
+        </div>
+
+        <p class="sub-head">🔊 Translated voice (text-to-speech)</p>
+        <p class="hint">Your device speaks the translated lines while the video plays. Voice quality and languages depend on voices installed on your phone/Mac — Malayalam, Hindi, Arabic and Tamil voices are missing on some devices, then it may use a default voice or stay silent.</p>
+        <div class="toggle-row">
+          <span class="t-label">Speak translated lines<span class="t-sub" id="ttsLangLabel">Voice language: English</span></span>
+          <button class="switch" id="ttsToggle" type="button" aria-pressed="false" aria-label="Speak translated lines while playing"></button>
+        </div>
+        <div class="toggle-row">
+          <span class="t-label">Mute original video sound<span class="t-sub">Hear only the translated voice</span></span>
+          <button class="switch" id="ttsMuteToggle" type="button" aria-pressed="false" aria-label="Mute original video sound"></button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="ttsVolume">Voice volume</label><output id="ttsVolumeOut">100%</output></div>
+          <input type="range" id="ttsVolume" min="0" max="100" value="100" step="1">
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="ttsTestBtn" type="button">▶ Test voice</button>
+          <button class="btn" id="ttsRecordBtn" type="button">Record voice into export</button>
+        </div>
+        <p class="tr-status" id="ttsVoiceInfo" aria-live="polite"></p>
+        <p class="tr-status" id="ttsStatus" aria-live="polite">Honest limit: browsers cannot directly record this spoken voice into the exported file. On desktop Chrome, “Record voice into export” captures this tab's audio while it plays, then mixes that recording into your export. On iPhone, the voice plays in preview only — the export keeps the burned subtitles (and original/music sound).</p>
+      </div>
+
       <p class="sub-head">Auto-captions <span class="exp-badge dim">browser-dependent</span></p>
       <p class="hint">Uses your browser's speech recognition through the microphone. Play the video loud near the mic, or speak yourself. Malayalam recognition works in some browsers but is <b>not perfect</b> — always check and edit the lines. If your browser does not support it, type or paste lines below.</p>
-      <div class="seg" id="autoLangSeg" role="group" aria-label="Auto-caption language">
-        <button type="button" data-alang="en-IN" aria-pressed="true">Listen: English</button>
+      <div class="seg lang-seg" id="autoLangSeg" role="group" aria-label="Auto-caption language">
         <button type="button" data-alang="ml-IN" aria-pressed="false">Listen: Malayalam</button>
+        <button type="button" data-alang="en-IN" aria-pressed="true">Listen: English</button>
+        <button type="button" data-alang="hi-IN" aria-pressed="false">Listen: Hindi</button>
+        <button type="button" data-alang="ar-SA" aria-pressed="false">Listen: Arabic</button>
+        <button type="button" data-alang="ta-IN" aria-pressed="false">Listen: Tamil</button>
       </div>
       <div class="btn-row">
         <button class="btn" id="autoCapBtn" type="button">● Start auto-captions</button>
@@ -1104,9 +1306,12 @@
 
       <p class="sub-head">Paste a script — auto-split into timed lines</p>
       <textarea id="scriptText" rows="4" placeholder="Paste your full script here. Each line / sentence becomes one subtitle." aria-label="Subtitle script"></textarea>
-      <div class="seg" id="scriptLangSeg" role="group" aria-label="Script language" style="margin-top:8px">
-        <button type="button" data-slang="en" aria-pressed="true">Script: English</button>
+      <div class="seg lang-seg" id="scriptLangSeg" role="group" aria-label="Script language" style="margin-top:8px">
         <button type="button" data-slang="ml" aria-pressed="false">Script: Malayalam</button>
+        <button type="button" data-slang="en" aria-pressed="true">Script: English</button>
+        <button type="button" data-slang="hi" aria-pressed="false">Script: Hindi</button>
+        <button type="button" data-slang="ar" aria-pressed="false">Script: Arabic</button>
+        <button type="button" data-slang="ta" aria-pressed="false">Script: Tamil</button>
       </div>
       <div class="btn-row">
         <button class="btn primary" id="splitScriptBtn" type="button">Auto-split script</button>
@@ -1152,7 +1357,7 @@
         <button class="btn" id="exportSrtBtn" type="button">Export .srt</button>
         <button class="btn" id="exportVttBtn" type="button">Export .vtt</button>
       </div>
-      <p class="hint" style="margin-top:8px">Export uses the language selected above (Both = English line + Malayalam line together). Imported Malayalam lines are detected automatically.</p>
+      <p class="hint" style="margin-top:8px">Export uses the “Show on video” choice above (Both = original line + translated line together). Imported lines are detected by script — Malayalam, Hindi, Arabic, Tamil or English.</p>
     </section>
 
     <section class="card" data-tab="audio">
@@ -1188,6 +1393,26 @@
         <span class="t-label">Loop music<span class="t-sub">Repeat if music is shorter than video</span></span>
         <button class="switch" id="musicLoopToggle" type="button" aria-pressed="true" aria-label="Loop music"></button>
       </div>
+
+      <p class="sub-head">Background music library <span class="exp-badge">NEW</span></p>
+      <p class="hint">Copyright-free music tones generated on your device — no download, no watermark, safe to post. Tap one and it becomes your music track (loops if shorter than the video).</p>
+      <div class="chips" id="toneGrid" role="group" aria-label="Music tones">
+        <button type="button" class="chip" data-tone="chill">🎹 Chill piano</button>
+        <button type="button" class="chip" data-tone="energetic">⚡ Energetic beat</button>
+        <button type="button" class="chip" data-tone="cinematic">🎬 Cinematic</button>
+        <button type="button" class="chip" data-tone="happy">☀ Happy pop</button>
+        <button type="button" class="chip" data-tone="lofi">🌙 Lo-fi</button>
+        <button type="button" class="chip" data-tone="travel">✈ Travel vibe</button>
+      </div>
+      <div class="seg" id="toneLenSeg" role="group" aria-label="Music length">
+        <button type="button" data-tonelen="15" aria-pressed="false">15 sec</button>
+        <button type="button" data-tonelen="30" aria-pressed="true">30 sec</button>
+        <button type="button" data-tonelen="60" aria-pressed="false">60 sec</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="tonePreviewBtn" type="button" disabled>▶ Preview music</button>
+      </div>
+      <p class="track-name" id="toneStatus" aria-live="polite"></p>
 
       <p class="sub-head">Extract audio</p>
       <p class="hint">Take the sound from the selected video and put it on the audio track, like CapCut Extract. Then you can mute the original video sound and keep only this track.</p>
@@ -1266,7 +1491,7 @@
       <ul class="notes">
         <li>Export format: WebM in Chrome, MP4 in Safari (browser decides).</li>
         <li>Filters and effects are baked into the export, same as the preview.</li>
-        <li>Subtitles (English / Malayalam) burn into the export when that switch is on. You can also export .srt / .vtt files.</li>
+        <li>Translated subtitles (Malayalam / English / Hindi / Arabic / Tamil, or both languages) burn into the export when that switch is on. You can also export .srt / .vtt files. Exports have <b>no watermark</b>.</li>
         <li>Higher quality (2K / 4K / 8K) is slower and the file is much bigger — keep the page open, and plug in power for 4K / 8K. Chroma key / masks / keyframes also slow export on some phones.</li>
         <li>Export quality cannot add detail your source clip does not have — a 1080p clip exported at 8K is only upscaled. 1080p or 4K is recommended for most reels.</li>
         <li>Safe lines are preview only — never in export.</li>
@@ -1402,7 +1627,7 @@ function defaultLook(){return{filter:"normal",filterIntensity:100,effect:"none",
   fit:"fill",bgMode:"blur",bgColor:"#111111",speed:1,rotation:0,flipH:false,flipV:false,zoom:true,
   chromaOn:false,chromaColor:"#00b140",chromaTol:42,chromaBg:"#000000",
   mask:"none",blend:"normal",panX:0,panY:0,
-  kfOn:false,kfZoom0:100,kfZoom1:130,kfPanX1:0,kfPanY1:0,
+  kfOn:false,kfZoom0:100,kfZoom1:130,kfPanX1:0,kfPanY1:0,blurRegions:[],
   rampOn:false,ramp0:0.5,ramp1:1.5,stabilise:false,hdrEnhance:false}}
 
 var state={
@@ -1412,14 +1637,52 @@ var state={
   texts:[],selectedTextId:null,stickers:[],selectedStickerId:null,
   captions:"",captionSize:30,captionsOn:true,
   subtitles:[],selectedSubId:null,subLang:"en",subOn:true,subBurn:true,
+  trFrom:"ml",trTo:"en",trKeepEdited:false,
+  ttsOn:false,ttsVolume:100,
   subSize:32,subColor:"#ffffff",subBg:"box",subPos:"bottom",subBold:true,
-  beats:[],beatFx:false,noiseReduction:false,autosave:true,refPreset:null,
+  beats:[],beatFx:false,noiseReduction:false,autosave:true,refPreset:null,smoothSlow:false,
   origMuted:false,origVolume:100,
   musicName:"",musicVolume:80,musicOn:true,musicLoop:true,musicFadeIn:0,musicFadeOut:0,wavePeaks:null,
   voiceName:"",voiceVolume:100,voiceStart:0,
   defaults:defaultLook(),
   exporting:false,exportCancel:false,recorder:null,recordingVoice:false,applyScope:"clip"
 };
+var LANGS={
+  ml:{name:"Malayalam",native:"മലയാളം",speech:"ml-IN",dir:"ltr"},
+  en:{name:"English",native:"English",speech:"en-IN",dir:"ltr"},
+  hi:{name:"Hindi",native:"हिन्दी",speech:"hi-IN",dir:"ltr"},
+  ar:{name:"Arabic",native:"العربية",speech:"ar-SA",dir:"rtl"},
+  ta:{name:"Tamil",native:"தமிழ்",speech:"ta-IN",dir:"ltr"}
+};
+var LANG_CODES=["ml","en","hi","ar","ta"];
+function langName(code){return LANGS[code]?LANGS[code].name:code}
+function subLangLabel(){
+  if(state.subLang==="both")return langName(state.trFrom)+" + "+langName(state.trTo);
+  return langName(state.subLang);
+}
+/* subtitle texts to show/export for a line, honouring Show choice */
+function subLineTexts(line,mode){
+  mode=mode||state.subLang;
+  var codes=[];
+  if(mode==="both"){codes=[state.trFrom,state.trTo]}
+  else if(mode==="target"){codes=[state.trTo]}
+  else if(mode==="source"){codes=[state.trFrom]}
+  else codes=[mode];
+  var out=[];
+  codes.forEach(function(c){
+    if(codes.indexOf(c)!==codes.lastIndexOf(c)&&out.length)return;
+    var v=(line[c]||"").trim();
+    if(v&&out.indexOf(v)===-1)out.push(v);
+  });
+  if(!out.length){
+    var order=[state.trTo,state.trFrom,"en","ml","hi","ar","ta"];
+    for(var i=0;i<order.length;i++){
+      var v2=(line[order[i]]||"").trim();
+      if(v2){out.push(v2);break}
+    }
+  }
+  return out;
+}
 var clipPool={};           // id -> clip (keeps elements for undo)
 var pendingClipSettings={};// fileName -> [meta,...] from loaded project
 var musicEl=new Audio(); musicEl.preload="auto"; musicEl.playsInline=true;
@@ -1564,7 +1827,7 @@ function setToggle(id,on){$(id).setAttribute("aria-pressed",on?"true":"false")}
 var CLIP_FIELDS=["id","kind","fileName","duration","trimStart","trimEnd","photoDur",
   "filter","filterIntensity","effect","effectIntensity","brightness","contrast","saturation","fit","bgMode","bgColor","speed","rotation","flipH","flipV","zoom",
   "chromaOn","chromaColor","chromaTol","chromaBg","mask","blend","panX","panY",
-  "kfOn","kfZoom0","kfZoom1","kfPanX1","kfPanY1","rampOn","ramp0","ramp1","stabilise","hdrEnhance","sceneType","sceneTitle","scenePrompt"];
+  "kfOn","kfZoom0","kfZoom1","kfPanX1","kfPanY1","rampOn","ramp0","ramp1","stabilise","hdrEnhance","sceneType","sceneTitle","scenePrompt","blurRegions"];
 function clipMeta(c){var m={};CLIP_FIELDS.forEach(function(k){m[k]=c[k]});return m}
 function serialize(){
   return JSON.stringify({
@@ -1575,9 +1838,11 @@ function serialize(){
     stickers:state.stickers,selectedStickerId:state.selectedStickerId,
     captions:state.captions,captionSize:state.captionSize,captionsOn:state.captionsOn,
     subtitles:state.subtitles,selectedSubId:state.selectedSubId,subLang:state.subLang,
+    trFrom:state.trFrom,trTo:state.trTo,trKeepEdited:state.trKeepEdited,
+    ttsOn:state.ttsOn,ttsVolume:state.ttsVolume,
     subOn:state.subOn,subBurn:state.subBurn,subSize:state.subSize,subColor:state.subColor,
     subBg:state.subBg,subPos:state.subPos,subBold:state.subBold,
-    beats:state.beats,beatFx:state.beatFx,noiseReduction:state.noiseReduction,autosave:state.autosave,
+    beats:state.beats,beatFx:state.beatFx,noiseReduction:state.noiseReduction,autosave:state.autosave,smoothSlow:state.smoothSlow,
     origMuted:state.origMuted,origVolume:state.origVolume,
     musicVolume:state.musicVolume,musicOn:state.musicOn,musicLoop:state.musicLoop,
     voiceVolume:state.voiceVolume,voiceStart:state.voiceStart,defaults:state.defaults
@@ -1610,8 +1875,9 @@ function applySnapshot(json,fromProject){
   }
   ["ratio","quality","guides","transition","fadeDur","fadeIn","fadeOut","texts","selectedTextId",
    "stickers","selectedStickerId","captions","captionSize","captionsOn","origMuted","origVolume",
-   "subtitles","selectedSubId","subLang","subOn","subBurn","subSize","subColor","subBg","subPos","subBold",
-   "beats","beatFx","noiseReduction","autosave",
+   "subtitles","selectedSubId","subLang","trFrom","trTo","trKeepEdited","ttsOn","ttsVolume",
+   "subOn","subBurn","subSize","subColor","subBg","subPos","subBold",
+   "beats","beatFx","noiseReduction","autosave","smoothSlow",
    "musicVolume","musicOn","musicLoop","voiceVolume","voiceStart","defaults","playhead"]
    .forEach(function(k){if(s[k]!==undefined)state[k]=(k==="defaults")?Object.assign(defaultLook(),s[k]):s[k]});
   if((!state.subtitles||!state.subtitles.length)&&state.captions&&state.captions.trim()){
@@ -1622,6 +1888,12 @@ function applySnapshot(json,fromProject){
         end:(i+1)*legacyTotal/legacyLines.length,en:line,ml:""};
     });
   }
+  if(!LANGS[state.trFrom])state.trFrom="ml";
+  if(!LANGS[state.trTo])state.trTo="en";
+  if(state.subLang!=="both"&&!LANGS[state.subLang])state.subLang="en";
+  (state.subtitles||[]).forEach(function(line){
+    LANG_CODES.forEach(function(c){if(typeof line[c]!=="string")line[c]=""});
+  });
   state.playhead=clamp(state.playhead||0,0,totalDur());
   syncAllUI();markDirty();
   return true;
@@ -2177,7 +2449,7 @@ function drawTextBlock(text,size,color,pos,bg,opts){
   if(anim==="pop")fs*=0.55+0.45*(1-Math.pow(1-prog,3))+(prog<1?Math.sin(prog*Math.PI)*0.08:0);
   ctx.save();
   if(anim==="fade")ctx.globalAlpha=prog;
-  ctx.font=(opts.bold===false?"600 ":"800 ")+fs+"px -apple-system,'Noto Sans Malayalam',-apple-system,'Segoe UI',sans-serif";
+  ctx.font=(opts.bold===false?"600 ":"800 ")+fs+"px -apple-system,'Noto Sans Malayalam','Noto Sans Devanagari','Noto Sans Arabic','Noto Sans Tamil','Segoe UI',sans-serif";
   ctx.textAlign="center";ctx.textBaseline="middle";
   var lines=wrapText(text,W*0.86);
   if(!lines.length){ctx.restore();return}
@@ -2210,6 +2482,42 @@ function activeSubtitle(t){
   }
   return null;
 }
+var regionSnap=document.createElement("canvas");
+var tinySnap=document.createElement("canvas");
+function drawBlurRegions(clip){
+  if(!clip||!clip.blurRegions||!clip.blurRegions.length)return;
+  var W=canvas.width,H=canvas.height,m=Math.min(W,H);
+  if(regionSnap.width!==W||regionSnap.height!==H){regionSnap.width=W;regionSnap.height=H}
+  var sx=regionSnap.getContext("2d");
+  sx.filter="none";sx.globalAlpha=1;sx.drawImage(canvas,0,0);
+  clip.blurRegions.forEach(function(r){
+    var cx=r.x*W,cy=r.y*H,rr=Math.max(8,r.r*m);
+    ctx.save();
+    ctx.beginPath();ctx.arc(cx,cy,rr,0,Math.PI*2);ctx.clip();
+    if(r.mode==="cover"){
+      ctx.fillStyle="#101014";ctx.fillRect(cx-rr,cy-rr,rr*2,rr*2);
+    }else if(r.mode==="pixel"){
+      var px=Math.max(4,Math.round(rr/7));
+      tinySnap.width=px*2;tinySnap.height=px*2;
+      var tx=tinySnap.getContext("2d");
+      tx.drawImage(regionSnap,cx-rr,cy-rr,rr*2,rr*2,0,0,px*2,px*2);
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(tinySnap,cx-rr,cy-rr,rr*2,rr*2);
+      ctx.imageSmoothingEnabled=true;
+    }else if(r.mode==="remove"){
+      ctx.filter="blur("+Math.max(4,rr*0.08)+"px)";
+      ctx.translate(cx*2,0);ctx.scale(-1,1);
+      ctx.drawImage(regionSnap,0,0);
+    }else{
+      ctx.filter="blur("+Math.max(8,rr*0.28)+"px)";
+      ctx.drawImage(regionSnap,0,0);
+    }
+    ctx.restore();
+  });
+  ctx.filter="none";
+}
+var prevFrame=document.createElement("canvas"),prevFrameReady=false;
+function resetSmoothFrame(){prevFrameReady=false}
 function draw(){
   var W=canvas.width,H=canvas.height,t=state.playhead,total=totalDur();
   ctx.save();ctx.filter="none";ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);ctx.restore();
@@ -2221,6 +2529,16 @@ function draw(){
     var a=clamp((t-act[1].start)/f,0,1);
     drawClip(act[0].clip,act[0].local,1);
     drawClip(act[1].clip,act[1].local,a);
+  }
+  if(act.length)drawBlurRegions(act[act.length-1].clip);
+  /* smooth slow-mo frame blend (preview + export, while playing) */
+  if(state.smoothSlow&&state.playing){
+    if(prevFrameReady&&prevFrame.width===W&&prevFrame.height===H){
+      ctx.save();ctx.globalAlpha=0.38;ctx.drawImage(prevFrame,0,0);ctx.restore();
+    }
+    if(prevFrame.width!==W||prevFrame.height!==H){prevFrame.width=W;prevFrame.height=H}
+    prevFrame.getContext("2d").drawImage(canvas,0,0);
+    prevFrameReady=true;
   }
   // stickers
   var k=Math.min(W,H)/540;
@@ -2245,14 +2563,11 @@ function draw(){
     if(tx.anim==="type")tProg=tx.always?clamp(t/2.2,0,1):clamp((t-tx.start)/Math.max(0.6,Math.min(2.2,tx.end-tx.start)),0,1);
     drawTextBlock(tx.text,tx.size,tx.color,tx.pos,tx.bg,{anim:tx.anim||"none",progress:tProg});
   });
-  // subtitles (English / Malayalam / both) — synced to playhead, burned into export
+  // subtitles (any language / both) — synced to playhead, burned into export
   var sub=activeSubtitle(t);
   if(typeof syncSubHighlight==="function")syncSubHighlight(sub?sub.id:null);
   if(state.subOn&&sub&&(!state.exporting||state.subBurn)){
-    var subLines=[];
-    if(state.subLang==="en"||state.subLang==="both"){if(sub.en&&sub.en.trim())subLines.push(sub.en.trim())}
-    if(state.subLang==="ml"||state.subLang==="both"){if(sub.ml&&sub.ml.trim())subLines.push(sub.ml.trim())}
-    if(!subLines.length&&(sub.en||sub.ml))subLines.push((sub.en||sub.ml).trim());
+    var subLines=subLineTexts(sub);
     if(subLines.length){
       drawTextBlock(subLines.join("\n"),state.subSize,state.subColor,state.subPos,state.subBg,
         {bold:state.subBold});
@@ -2418,9 +2733,12 @@ function play(){
   ensureAudioGraph();applyVolumes();
   if(state.playhead>=totalDur()-0.03)state.playhead=0;
   state.playing=true;state.lastTs=0;syncMedia();updateTransport(true);markDirty();wakeLoop();
+  if(typeof ttsReset==="function")ttsReset();
+  if(typeof resetSmoothFrame==="function")resetSmoothFrame();
 }
 function pause(){
   state.playing=false;syncMedia();updateTransport(true);markDirty();
+  if(typeof ttsStop==="function")ttsStop();
 }
 function togglePlay(){if(state.playing)pause();else play()}
 $("playBtn").addEventListener("click",togglePlay);
@@ -2429,7 +2747,8 @@ $("seek").addEventListener("input",function(){
   state.playhead=totalDur()*this.value/1000;
   updateTransport(true);markDirty();
 });
-$("seek").addEventListener("change",function(){state.seeking=false;syncMedia();markDirty()});
+$("seek").addEventListener("change",function(){state.seeking=false;syncMedia();markDirty();
+  if(typeof ttsReset==="function")ttsReset()});
 
 var loopRunning=false,lastDrawAt=0;
 function wakeLoop(){
@@ -2445,8 +2764,9 @@ function loop(ts){
     var total=totalDur();
     if(total>0&&state.playhead>=total){
       if(state.exporting){state.playhead=total;finishExport()}
-      else state.playhead=0;
+      else{state.playhead=0;if(typeof ttsReset==="function")ttsReset()}
     }
+    if(typeof ttsTick==="function")ttsTick();
     state.dirty=true;
   }else state.lastTs=0;
   /* preview capped at 30fps; export records at 30fps too */
@@ -2482,6 +2802,7 @@ function makeClip(kind,fileName,url,el,duration,file){
     var m=q.shift();
     CLIP_FIELDS.forEach(function(k){if(k!=="id"&&k!=="kind"&&k!=="fileName"&&m[k]!==undefined)c[k]=m[k]});
   }
+  c.blurRegions=(c.blurRegions||[]).map(function(r){return Object.assign({},r)});
   clipPool[c.id]=c;
   return c;
 }
@@ -2651,6 +2972,7 @@ function fastClone(c){
     el=new Image();el.src=c.url;
   }
   var copy=Object.assign({},c,{id:newId(),el:el});
+  copy.blurRegions=(c.blurRegions||[]).map(function(r){return Object.assign({},r)});
   delete copy._fsKey;delete copy._fsVal;copy._chromaCache=null;
   clipPool[copy.id]=copy;
   if(audioGraphOK&&copy.kind==="video")connectSource(copy.el,origGain);
@@ -2661,6 +2983,7 @@ async function cloneClip(c){
   if(c.kind==="video"){el=await loadVideoEl(c.url)}
   else{el=await loadImageEl(c.url)}
   var copy=Object.assign({},c,{id:newId(),el:el});
+  copy.blurRegions=(c.blurRegions||[]).map(function(r){return Object.assign({},r)});
   clipPool[copy.id]=copy;
   if(audioGraphOK&&copy.kind==="video")connectSource(copy.el,origGain);
   return copy;
@@ -3157,11 +3480,12 @@ $("deleteStickerBtn").addEventListener("click",function(){
   renderStickerList();syncStickerUI();markDirty();
 });
 
-/* ---------- subtitles: English / Malayalam ---------- */
+/* ---------- subtitles: Malayalam / English / Hindi / Arabic / Tamil ---------- */
 function sortSubs(){state.subtitles.sort(function(a,b){return a.start-b.start})}
 function addSubtitle(start,end,en,ml){
   var line={id:newId(),start:Math.max(0,start||0),
-    end:Math.max((start||0)+0.4,end||((start||0)+3)),en:en||"",ml:ml||""};
+    end:Math.max((start||0)+0.4,end||((start||0)+3)),
+    en:en||"",ml:ml||"",hi:"",ar:"",ta:""};
   state.subtitles.push(line);sortSubs();state.selectedSubId=line.id;
   return line;
 }
@@ -3180,7 +3504,7 @@ function renderSubList(){
     "("+state.subtitles.length+" line"+(state.subtitles.length>1?"s":"")+")":"";
   if(!state.subtitles.length){
     var empty=document.createElement("div");empty.className="sub-empty";
-    empty.textContent="No subtitle lines yet. Tap + Add line, paste a script and auto-split, import an SRT/VTT file, or try auto-captions.";
+    empty.textContent="No subtitle lines yet. Tap + Add line, auto-caption the Malayalam video, paste a script and auto-split, or import an SRT/VTT file — then Translate above.";
     list.appendChild(empty);lastActiveSubId="__none";return;
   }
   state.subtitles.forEach(function(line,i){
@@ -3197,16 +3521,20 @@ function renderSubList(){
       lab.appendChild(inp);times.appendChild(lab);
     });
     card.appendChild(times);
-    [["en","English subtitle…",""],["ml","Malayalam subtitle… മലയാളം"," ml"]].forEach(function(pair){
-      var inp=document.createElement("input");inp.type="text";inp.className="txt-input"+pair[2];
-      inp.value=line[pair[0]]||"";inp.placeholder=pair[1];
-      inp.setAttribute("data-sub-field",pair[0]);inp.setAttribute("data-sub-id",line.id);
-      inp.setAttribute("aria-label","Subtitle "+(i+1)+" "+pair[0]);
-      if(pair[0]==="ml")inp.lang="ml";
+    var fieldCodes=[state.trFrom];
+    if(state.trTo!==state.trFrom)fieldCodes.push(state.trTo);
+    fieldCodes.forEach(function(code){
+      var inp=document.createElement("input");inp.type="text";
+      inp.className="txt-input"+(code!=="en"?" ml":"");
+      inp.value=line[code]||"";
+      inp.placeholder=langName(code)+" subtitle… "+(code==="en"?"":LANGS[code].native);
+      inp.setAttribute("data-sub-field",code);inp.setAttribute("data-sub-id",line.id);
+      inp.setAttribute("aria-label","Subtitle "+(i+1)+" "+langName(code));
+      inp.lang=code;inp.dir=LANGS[code].dir;
       card.appendChild(inp);
     });
     var actions=document.createElement("div");actions.className="sub-actions";
-    [["▶ Go","jump"],["Set start = playhead","setstart"],["Set end = playhead","setend"],
+    [["▶ Go","jump"],["🌐 Translate line","trline"],["Set start = playhead","setstart"],["Set end = playhead","setend"],
      ["⧉ Copy","copy"],["✕ Delete","del"]].forEach(function(pair){
       var b=document.createElement("button");b.type="button";b.textContent=pair[0];
       if(pair[1]==="del")b.className="danger";
@@ -3220,6 +3548,7 @@ function renderSubList(){
 }
 function syncSubUI(){
   setSeg("subLangSeg","data-lang",state.subLang);
+  if(typeof updateTranslateUI==="function")updateTranslateUI();
   setToggle("subOnToggle",state.subOn);
   setToggle("subBurnToggle",state.subBurn);
   $("subSize").value=state.subSize;$("subSizeOut").textContent=state.subSize;
@@ -3255,18 +3584,21 @@ $("subList").addEventListener("click",function(e){
   if(action==="jump"){state.playhead=clamp(line.start+0.01,0,Math.max(totalDur(),line.start+0.01));syncMedia();markDirty();renderSubList()}
   else if(action==="setstart"){pushHistory();line.start=Math.round(state.playhead*10)/10;if(line.end<=line.start)line.end=line.start+2;renderSubList();markDirty()}
   else if(action==="setend"){pushHistory();line.end=Math.max(line.start+0.4,Math.round(state.playhead*10)/10);renderSubList();markDirty()}
-  else if(action==="copy"){pushHistory();addSubtitle(line.end,line.end+(line.end-line.start),line.en,line.ml);renderSubList();markDirty()}
+  else if(action==="trline"){if(typeof translateOneLine==="function")translateOneLine(line)}
+  else if(action==="copy"){pushHistory();var cp=addSubtitle(line.end,line.end+(line.end-line.start),line.en,line.ml);
+    LANG_CODES.forEach(function(c){cp[c]=line[c]||""});renderSubList();markDirty()}
   else if(action==="del"){pushHistory();state.subtitles=state.subtitles.filter(function(x){return x.id!==line.id});renderSubList();markDirty()}
 });
 $("addSubBtn").addEventListener("click",function(){
   pushHistory();
   var line=addSubtitle(Math.round(state.playhead*10)/10,Math.round(state.playhead*10)/10+3,"","");
   state.subOn=true;syncSubUI();markDirty();
-  var inp=$("subList").querySelector('[data-sub-id="'+line.id+'"][data-sub-field="'+(state.subLang==="ml"?"ml":"en")+'"]');
+  var inp=$("subList").querySelector('[data-sub-id="'+line.id+'"][data-sub-field="'+state.trFrom+'"]');
   if(inp)inp.focus();
-  setStatus("Subtitle line added at "+fmt1(line.start)+". Type English and/or Malayalam, adjust start / end seconds.","ok");
+  setStatus("Subtitle line added at "+fmt1(line.start)+". Type the "+langName(state.trFrom)+" line, then Translate — or type both languages yourself.","ok");
 });
-segWire("subLangSeg","data-lang",function(v){state.subLang=v;markDirty()});
+segWire("subLangSeg","data-lang",function(v){state.subLang=v;
+  if(typeof updateTranslateUI==="function")updateTranslateUI();markDirty()});
 toggleWire("subOnToggle",function(on){state.subOn=on;markDirty()});
 toggleWire("subBurnToggle",function(on){
   state.subBurn=on;markDirty();
@@ -3315,15 +3647,19 @@ $("splitScriptBtn").addEventListener("click",function(){
   var total=totalDur();
   var per=total>0?total/pieces.length:3;
   state.subtitles=pieces.map(function(piece,i){
-    return{id:newId(),start:Math.round(i*per*10)/10,end:Math.round((i+1)*per*10)/10,
-      en:scriptLang==="en"?piece:"",ml:scriptLang==="ml"?piece:""};
+    var line={id:newId(),start:Math.round(i*per*10)/10,end:Math.round((i+1)*per*10)/10,
+      en:"",ml:"",hi:"",ar:"",ta:""};
+    line[scriptLang]=piece;
+    return line;
   });
   state.selectedSubId=state.subtitles[0].id;
+  state.trFrom=scriptLang;
+  if(state.trTo===state.trFrom)state.trTo=scriptLang==="en"?"ml":"en";
   state.subLang=scriptLang;state.subOn=true;
   syncSubUI();markDirty();
-  setStatus(pieces.length+" subtitle lines created ("+(scriptLang==="ml"?"Malayalam":"English")+
+  setStatus(pieces.length+" subtitle lines created ("+langName(scriptLang)+
     (total>0?", spread over your "+fmt(total)+" video":", 3 seconds each — add a video to spread over its length")+
-    "). Switch language to Both and fill the other language if you want bilingual subtitles.","ok");
+    "). Now tap Translate above for "+langName(state.trTo)+" — both languages will show together.","ok");
 });
 /* SRT / VTT */
 function srtTime(t,vtt){
@@ -3339,25 +3675,28 @@ function parseSubTime(str){
   return (parseInt(m[1]||"0",10)*3600)+(parseInt(m[2],10)*60)+parseInt(m[3],10)+
     parseInt((m[4]+"00").slice(0,3),10)/1000;
 }
-function subExportText(vtt){
+function subExportText(vtt,mode){
   sortSubs();
-  var out=vtt?"WEBVTT\n\n":"";
-  state.subtitles.forEach(function(line,i){
-    var lines=[];
-    if(state.subLang==="en"||state.subLang==="both"){if(line.en.trim())lines.push(line.en.trim())}
-    if(state.subLang==="ml"||state.subLang==="both"){if(line.ml.trim())lines.push(line.ml.trim())}
+  var out=vtt?"WEBVTT\n\n":"",n=0;
+  state.subtitles.forEach(function(line){
+    var lines=subLineTexts(line,mode);
     if(!lines.length)return;
-    if(!vtt)out+=(i+1)+"\n";
+    n++;
+    if(!vtt)out+=n+"\n";
     out+=srtTime(line.start,vtt)+" --> "+srtTime(line.end,vtt)+"\n"+lines.join("\n")+"\n\n";
   });
   return out;
 }
-function downloadSubs(vtt){
+function downloadSubs(vtt,mode){
   if(!state.subtitles.length){setStatus("Add subtitle lines first, then export the subtitle file.","err");return}
-  var blob=new Blob([subExportText(vtt)],{type:"text/plain;charset=utf-8"});
-  triggerDownload(URL.createObjectURL(blob),"swalii-subtitles."+(vtt?"vtt":"srt"));
-  setStatus("Subtitle file saved: swalii-subtitles."+(vtt?"vtt":"srt")+" ("+
-    (state.subLang==="both"?"English + Malayalam":state.subLang==="ml"?"Malayalam":"English")+").","ok");
+  var label=mode==="both"||(!mode&&state.subLang==="both")?state.trFrom+"-"+state.trTo:
+    mode==="target"?state.trTo:mode==="source"?state.trFrom:(mode||state.subLang);
+  var name="swalii-subtitles-"+label+"."+(vtt?"vtt":"srt");
+  var blob=new Blob([subExportText(vtt,mode)],{type:"text/plain;charset=utf-8"});
+  triggerDownload(URL.createObjectURL(blob),name);
+  var shown=mode==="both"?langName(state.trFrom)+" + "+langName(state.trTo):
+    mode==="target"?langName(state.trTo):mode==="source"?langName(state.trFrom):subLangLabel();
+  setStatus("Subtitle file saved: "+name+" ("+shown+").","ok");
 }
 $("exportSrtBtn").addEventListener("click",function(){downloadSubs(false)});
 $("exportVttBtn").addEventListener("click",function(){downloadSubs(true)});
@@ -3379,12 +3718,16 @@ $("subInput").addEventListener("change",function(){
       if(timeIdx<0||start==null||end==null)return;
       var body=lines.slice(timeIdx+1).join("\n").replace(/<[^>]+>/g,"").trim();
       if(!body)return;
-      var en="",ml="";
+      var line={id:newId(),start:start,end:Math.max(end,start+0.4),
+        en:"",ml:"",hi:"",ar:"",ta:""};
       body.split("\n").forEach(function(l){
-        if(/[\u0D00-\u0D7F]/.test(l))ml=ml?ml+" "+l:l;
-        else en=en?en+" "+l:l;
+        var code=/[\u0D00-\u0D7F]/.test(l)?"ml":
+          /[\u0900-\u097F]/.test(l)?"hi":
+          /[\u0600-\u06FF]/.test(l)?"ar":
+          /[\u0B80-\u0BFF]/.test(l)?"ta":"en";
+        line[code]=line[code]?line[code]+" "+l:l;
       });
-      imported.push({id:newId(),start:start,end:Math.max(end,start+0.4),en:en,ml:ml});
+      imported.push(line);
     });
     if(!imported.length){
       setStatus("No subtitle lines found in that file. Import a standard .srt or .vtt file.","err");return;
@@ -3392,12 +3735,17 @@ $("subInput").addEventListener("change",function(){
     pushHistory();
     state.subtitles=imported;sortSubs();
     state.selectedSubId=state.subtitles[0].id;
-    var hasMl=imported.some(function(l){return l.ml}),hasEn=imported.some(function(l){return l.en});
-    state.subLang=hasMl&&hasEn?"both":(hasMl?"ml":"en");
+    var found=LANG_CODES.filter(function(c){
+      return imported.some(function(l){return l[c]})});
+    if(found.length>=2){state.trFrom=found[0];state.trTo=found[1];state.subLang="both"}
+    else if(found.length===1){
+      state.trFrom=found[0];
+      if(state.trTo===state.trFrom)state.trTo=found[0]==="en"?"ml":"en";
+      state.subLang=found[0];
+    }
     state.subOn=true;syncSubUI();markDirty();
-    setStatus(imported.length+" subtitle lines imported ("+
-      (state.subLang==="both"?"English + Malayalam":state.subLang==="ml"?"Malayalam":"English")+
-      "). Press Play — lines follow the playhead.","ok");
+    setStatus(imported.length+" subtitle lines imported ("+subLangLabel()+
+      "). Press Play — lines follow the playhead. Translate above if you need another language.","ok");
   };
   reader.readAsText(file);
 });
@@ -3424,12 +3772,15 @@ $("autoCapBtn").addEventListener("click",function(){
       if(!text)continue;
       if(res.isFinal){
         var endAt=Math.max(recogStartAt+1.2,state.playhead);
-        var isMl=autoLang==="ml-IN";
-        addSubtitle(Math.round(recogStartAt*10)/10,Math.round(endAt*10)/10,
-          isMl?"":text,isMl?text:"");
-        state.subLang=isMl?"ml":"en";state.subOn=true;
-        renderSubList();setSeg("subLangSeg","data-lang",state.subLang);markDirty();
-        $("autoCapStatus").textContent="Heard: “"+text+"” — check the line below and edit if needed.";
+        var code=autoLang.slice(0,2);
+        if(!LANGS[code])code="en";
+        var newLine=addSubtitle(Math.round(recogStartAt*10)/10,Math.round(endAt*10)/10,"","");
+        newLine[code]=text;
+        state.trFrom=code;
+        if(state.trTo===state.trFrom)state.trTo=code==="en"?"ml":"en";
+        state.subLang=code;state.subOn=true;
+        syncSubUI();markDirty();
+        $("autoCapStatus").textContent="Heard ("+langName(code)+"): “"+text+"” — check the line below, edit if needed, then Translate above.";
         recogStartAt=state.playhead;
       }else{
         $("autoCapStatus").textContent="Listening… "+text;
@@ -3449,9 +3800,1190 @@ $("autoCapBtn").addEventListener("click",function(){
   }
   recogOn=true;btn.textContent="■ Stop auto-captions";btn.classList.add("recording");
   recogStartAt=state.playhead;
-  $("autoCapStatus").textContent="Listening in "+(autoLang==="ml-IN"?"Malayalam":"English")+
-    "… Play the video loud near the microphone, or speak. Each finished sentence becomes a timed line. Malayalam results may need editing.";
+  $("autoCapStatus").textContent="Listening in "+langName(autoLang.slice(0,2))+
+    "… Play the video loud near the microphone, or speak. Each finished sentence becomes a timed line. Results may need editing — then Translate above.";
   if(state.clips.length&&!state.playing)play();
+});
+
+/* ---------- Translate subtitles + translated voice ----------
+   Browser Translator API (Chrome built-in) when available for the pair;
+   otherwise an on-device dictionary/phrase fallback. Unknown words are
+   kept as-is so the user can see and edit them. Accuracy is limited —
+   the UI says so and every line stays editable. */
+/* lexicon rows: [Malayalam, English, Hindi, Arabic, Tamil, roman-Malayalam alias] */
+var TR_LEX=[
+["നമസ്കാരം","hello","नमस्ते","مرحبا","வணக்கம்","namaskaram"],
+["ഹലോ","hello","हैलो","مرحباً","ஹலோ","hello"],
+["നന്ദി","thank you","धन्यवाद","شكراً لك","நன்றி","nanni"],
+["ദയവായി","please","कृपया","من فضلك","தயவுசெய்து","dayavayi"],
+["അതെ","yes","हाँ","نعم","ஆம்","athe"],
+["ഇല്ല","no","नहीं","لا","இல்லை","illa"],
+["ശരി","okay","ठीक है","حسناً","சரி","sheri"],
+["സ്വാഗതം","welcome","स्वागत है","أهلاً وسهلاً","வரவேற்கிறோம்","swagatham"],
+["സുപ്രഭാതം","good morning","सुप्रभात","صباح الخير","காலை வணக்கம்","suprabhatham"],
+["ശുഭരാത്രി","good night","शुभ रात्रि","تصبح على خير","இனிய இரவு","shubharathri"],
+["സുഖമാണോ","how are you","आप कैसे हैं","كيف حالك","எப்படி இருக்கிறீர்கள்","sughamano"],
+["സുഖമാണ്","I am fine","मैं ठीक हूँ","أنا بخير","நான் நலமாக இருக்கிறேன்","sughamanu"],
+["വിട","goodbye","अलविदा","إلى اللقاء","போய் வருகிறேன்","vida"],
+["ക്ഷമിക്കണം","sorry","माफ़ कीजिए","آسف","மன்னிக்கவும்","kshamikkanam"],
+["അഭിനന്ദനങ്ങൾ","congratulations","बधाई हो","مبروك","வாழ்த்துகள்","abhinandanangal"],
+["ജന്മദിനാശംസകൾ","happy birthday","जन्मदिन मुबारक","عيد ميلاد سعيد","பிறந்தநாள் வாழ்த்துகள்","janmadinashamsakal"],
+["ഞാൻ","I","मैं","أنا","நான்","njan"],
+["നീ","you","तुम","أنت","நீ","nee"],
+["നിങ്ങൾ","you","आप","أنتم","நீங்கள்","ningal"],
+["അവൻ","he","वह","هو","அவன்","avan"],
+["അവൾ","she","वह","هي","அவள்","aval"],
+["ഞങ്ങൾ","we","हम","نحن","நாங்கள்","njangal"],
+["നമ്മൾ","we","हम","نحن","நாம்","nammal"],
+["അവർ","they","वे","هم","அவர்கள்","avar"],
+["ഇത്","this","यह","هذا","இது","ithu"],
+["അത്","that","वह","ذلك","அது","athu"],
+["ഇവിടെ","here","यहाँ","هنا","இங்கே","ivide"],
+["അവിടെ","there","वहाँ","هناك","அங்கே","avide"],
+["എവിടെ","where","कहाँ","أين","எங்கே","evide"],
+["എപ്പോൾ","when","कब","متى","எப்போது","eppol"],
+["എന്തുകൊണ്ട്","why","क्यों","لماذا","ஏன்","enthukondu"],
+["എങ്ങനെ","how","कैसे","كيف","எப்படி","engane"],
+["എന്ത്","what","क्या","ماذا","என்ன","enthu"],
+["ആര്","who","कौन","من","யார்","aaru"],
+["എത്ര","how much","कितना","كم","எவ்வளவு","ethra"],
+["ആണ്","is","है","هو","ஆகும்","aanu"],
+["ഉണ്ട്","there is","है","يوجد","உள்ளது","undu"],
+["ആയിരുന്നു","was","था","كان","இருந்தது","aayirunnu"],
+["വരൂ","come","आओ","تعال","வா","varu"],
+["വന്നു","came","आया","جاء","வந்தான்","vannu"],
+["പോകൂ","go","जाओ","اذهب","போ","poku"],
+["പോയി","went","गया","ذهب","போனான்","poyi"],
+["നോക്കൂ","look","देखो","انظر","பார்","nokku"],
+["കണ്ടു","saw","देखा","رأى","பார்த்தேன்","kandu"],
+["കേൾക്കൂ","listen","सुनो","استمع","கேள்","kelkku"],
+["പറയൂ","say","कहो","قل","சொல்","parayu"],
+["പറഞ്ഞു","said","कहा","قال","சொன்னான்","paranju"],
+["ചെയ്തു","did","किया","فعل","செய்தான்","cheythu"],
+["കഴിക്കൂ","eat","खाओ","كل","சாப்பிடு","kazhikku"],
+["കുടിക്കൂ","drink","पियो","اشرب","குடி","kudikku"],
+["ഉറങ്ങൂ","sleep","सोओ","نم","தூங்கு","urangu"],
+["ജോലി","work","काम","عمل","வேலை","joli"],
+["കളി","play","खेल","لعب","விளையாட்டு","kali"],
+["പാടൂ","sing","गाओ","غنِّ","பாடு","paadu"],
+["ആടൂ","dance","नाचो","ارقص","ஆடு","aadu"],
+["ചിരി","laughter","हँसी","ضحك","சிரிப்பு","chiri"],
+["സ്നേഹം","love","प्यार","حب","அன்பு","sneham"],
+["ഇഷ്ടം","like","पसंद","إعجاب","பிடிக்கும்","ishtam"],
+["വേണം","want","चाहिए","أريد","வேண்டும்","venam"],
+["വേണ്ട","do not want","नहीं चाहिए","لا أريد","வேண்டாம்","venda"],
+["കൊടുക്കൂ","give","दो","أعطِ","கொடு","kodukku"],
+["എടുക്കൂ","take","लो","خذ","எடு","edukku"],
+["വാങ്ങൂ","buy","खरीदो","اشترِ","வாங்கு","vaangu"],
+["കാത്തിരിക്കൂ","wait","इंतज़ार करो","انتظر","காத்திரு","kaathirikku"],
+["നിർത്തൂ","stop","रुको","توقف","நிறுத்து","nirthu"],
+["തുടങ്ങൂ","start","शुरू करो","ابدأ","தொடங்கு","thudangu"],
+["സഹായം","help","मदद","مساعدة","உதவி","sahayam"],
+["അറിയാം","know","पता है","أعرف","தெரியும்","ariyam"],
+["അറിയില്ല","do not know","नहीं पता","لا أعرف","தெரியாது","ariyilla"],
+["പറ്റും","can","सकता है","يمكن","முடியும்","pattum"],
+["യാത്ര","journey","यात्रा","رحلة","பயணம்","yathra"],
+["വീഡിയോ","video","वीडियो","فيديو","வீடியோ","video"],
+["ഫോട്ടോ","photo","फोटो","صورة","புகைப்படம்","photo"],
+["സുഹൃത്ത്","friend","दोस्त","صديق","நண்பன்","suhruthu"],
+["കൂട്ടുകാരൻ","friend","दोस्त","صديق","நண்பன்","koottukaran"],
+["കുടുംബം","family","परिवार","عائلة","குடும்பம்","kudumbam"],
+["അമ്മ","mother","माँ","أم","அம்மா","amma"],
+["അച്ഛൻ","father","पिता","أب","அப்பா","achan"],
+["സഹോദരൻ","brother","भाई","أخ","சகோதரன்","sahodaran"],
+["സഹോദരി","sister","बहन","أخت","சகோதரி","sahodari"],
+["കുട്ടി","child","बच्चा","طفل","குழந்தை","kutti"],
+["ആളുകൾ","people","लोग","ناس","மக்கள்","aalukal"],
+["വീട്","house","घर","بيت","வீடு","veedu"],
+["ഭക്ഷണം","food","खाना","طعام","உணவு","bhakshanam"],
+["വെള്ളം","water","पानी","ماء","தண்ணீர்","vellam"],
+["ചായ","tea","चाय","شاي","தேநீர்","chaya"],
+["കാപ്പി","coffee","कॉफ़ी","قهوة","காபி","kaappi"],
+["പണം","money","पैसा","مال","பணம்","panam"],
+["ഫോൺ","phone","फोन","هاتف","தொலைபேசி","phone"],
+["കാർ","car","कार","سيارة","கார்","car"],
+["റോഡ്","road","सड़क","طريق","சாலை","road"],
+["സ്ഥലം","place","जगह","مكان","இடம்","sthalam"],
+["ഗ്രാമം","village","गाँव","قرية","கிராமம்","gramam"],
+["നഗരം","city","शहर","مدينة","நகரம்","nagaram"],
+["നാട്","homeland","वतन","وطن","ஊர்","naadu"],
+["കേരളം","Kerala","केरल","كيرالا","கேரளம்","keralam"],
+["ഇന്ത്യ","India","भारत","الهند","இந்தியா","india"],
+["ദുബായ്","Dubai","दुबई","دبي","துபாய்","dubai"],
+["കടൽ","sea","समुद्र","بحر","கடல்","kadal"],
+["മല","mountain","पहाड़","جبل","மலை","mala"],
+["മഴ","rain","बारिश","مطر","மழை","mazha"],
+["സൂര്യൻ","sun","सूरज","شمس","சூரியன்","sooryan"],
+["ചന്ദ്രൻ","moon","चाँद","قمر","சந்திரன்","chandran"],
+["നക്ഷത്രം","star","तारा","نجم","நட்சத்திரம்","nakshathram"],
+["പൂവ്","flower","फूल","زهرة","பூ","poovu"],
+["മരം","tree","पेड़","شجرة","மரம்","maram"],
+["സംഗീതം","music","संगीत","موسيقى","இசை","sangeetham"],
+["പാട്ട്","song","गाना","أغنية","பாடல்","paattu"],
+["സിനിമ","movie","फ़िल्म","فيلم","திரைப்படம்","cinema"],
+["കഥ","story","कहानी","قصة","கதை","kadha"],
+["ദിവസം","day","दिन","يوم","நாள்","divasam"],
+["രാത്രി","night","रात","ليل","இரவு","rathri"],
+["രാവിലെ","morning","सुबह","صباح","காலை","ravile"],
+["വൈകുന്നേരം","evening","शाम","مساء","மாலை","vaikunneram"],
+["ഇന്ന്","today","आज","اليوم","இன்று","innu"],
+["നാളെ","tomorrow","कल","غداً","நாளை","naale"],
+["ഇന്നലെ","yesterday","कल","أمس","நேற்று","innale"],
+["ഇപ്പോൾ","now","अब","الآن","இப்போது","ippol"],
+["സമയം","time","समय","وقت","நேரம்","samayam"],
+["വർഷം","year","साल","سنة","ஆண்டு","varsham"],
+["ജീവിതം","life","ज़िंदगी","حياة","வாழ்க்கை","jeevitham"],
+["ഹൃദയം","heart","दिल","قلب","இதயம்","hridayam"],
+["സ്വപ്നം","dream","सपना","حلم","கனவு","swapnam"],
+["സന്തോഷം","happiness","खुशी","سعادة","மகிழ்ச்சி","santhosham"],
+["ദുഃഖം","sadness","दुख","حزن","துயரம்","dukham"],
+["നല്ലത്","good","अच्छा","جيد","நல்லது","nallathu"],
+["മോശം","bad","बुरा","سيئ","மோசம்","mosham"],
+["വലുത്","big","बड़ा","كبير","பெரியது","valuthu"],
+["ചെറുത്","small","छोटा","صغير","சிறியது","cheruthu"],
+["പുതിയ","new","नया","جديد","புதிய","puthiya"],
+["പഴയ","old","पुराना","قديم","பழைய","pazhaya"],
+["ചൂട്","hot","गरम","حار","சூடு","choodu"],
+["തണുപ്പ്","cold","ठंडा","بارد","குளிர்","thanuppu"],
+["വേഗം","fast","तेज़","سريع","வேகம்","vegam"],
+["പതുക്കെ","slowly","धीरे","ببطء","மெதுவாக","pathukke"],
+["സുന്ദരം","beautiful","सुंदर","جميل","அழகு","sundaram"],
+["അടിപൊളി","amazing","कमाल","رائع","அருமை","adipoli"],
+["സൂപ്പർ","super","सुपर","رائع","சூப்பர்","super"],
+["ഒപ്പം","with","साथ","مع","உடன்","oppam"],
+["വേണ്ടി","for","के लिए","لأجل","க்காக","vendi"],
+["നിന്ന്","from","से","من","இருந்து","ninnu"],
+["കൂടാതെ","also","भी","أيضاً","மேலும்","koodathe"],
+["പക്ഷേ","but","लेकिन","لكن","ஆனால்","pakshe"],
+["വളരെ","very","बहुत","جداً","மிகவும்","valare"],
+["എല്ലാം","everything","सब कुछ","كل شيء","எல்லாம்","ellam"],
+["ഒന്ന്","one","एक","واحد","ஒன்று","onnu"],
+["രണ്ട്","two","दो","اثنان","இரண்டு","randu"],
+["മൂന്ന്","three","तीन","ثلاثة","மூன்று","moonnu"],
+["നാല്","four","चार","أربعة","நான்கு","naalu"],
+["അഞ്ച്","five","पाँच","خمسة","ஐந்து","anju"],
+["ആറ്","six","छह","ستة","ஆறு","aaru"],
+["ഏഴ്","seven","सात","سبعة","ஏழு","ezhu"],
+["എട്ട്","eight","आठ","ثمانية","எட்டு","ettu"],
+["ഒമ്പത്","nine","नौ","تسعة","ஒன்பது","ombathu"],
+["പത്ത്","ten","दस","عشرة","பத்து","pathu"],
+["എന്റെ വീഡിയോയിലേക്ക് സ്വാഗതം","welcome to my video","मेरे वीडियो में स्वागत है","مرحباً بكم في الفيديو الخاص بي","என் வீடியோவிற்கு வரவேற்கிறோம்","ente videoyilekku swagatham"],
+["ലൈക്ക് ഷെയർ സബ്സ്ക്രൈബ്","like share and subscribe","लाइक शेयर और सब्सक्राइब करें","أعجب وشارك واشترك","லைக் ஷேர் சப்ஸ்கிரைப் செய்யுங்கள்","like share subscribe"],
+["കണ്ടതിന് നന്ദി","thank you for watching","देखने के लिए धन्यवाद","شكراً للمشاهدة","பார்த்ததற்கு நன்றி","kandathinu nanni"],
+["അടുത്ത വീഡിയോയിൽ കാണാം","see you in the next video","अगले वीडियो में मिलते हैं","أراكم في الفيديو القادم","அடுத்த வீடியோவில் பார்க்கலாம்","adutha videoyil kaanam"],
+["നമുക്ക് പോകാം","let's go","चलो चलते हैं","هيا بنا","போகலாம்","namukku pokam"],
+["ഇത് നോക്കൂ","look at this","इसे देखो","انظر إلى هذا","இதைப் பாருங்கள்","ithu nokku"],
+["സുന്ദരമായ സ്ഥലം","beautiful place","सुंदर जगह","مكان جميل","அழகான இடம்","sundaramaaya sthalam"],
+["എന്റെ യാത്ര","my journey","मेरी यात्रा","رحلتي","என் பயணம்","ente yathra"],
+["എന്റെ ജീവിതം","my life","मेरी ज़िंदगी","حياتي","என் வாழ்க்கை","ente jeevitham"],
+["പുതിയ വീഡിയോ","new video","नया वीडियो","فيديو جديد","புதிய வீடியோ","puthiya video"],
+["വിഷമിക്കേണ്ട","do not worry","चिंता मत करो","لا تقلق","கவலைப்படாதே","vishamikkenda"],
+["എല്ലാം ശരിയാകും","everything will be fine","सब ठीक हो जाएगा","كل شيء سيكون على ما يرام","எல்லாம் சரியாகும்","ellam sheriyaakum"],
+["ചിരിച്ചുകൊണ്ടിരിക്കൂ","keep smiling","मुस्कुराते रहो","استمر في الابتسام","சிரித்துக்கொண்டே இரு","chirichukondirikku"],
+["സന്തോഷമായിരിക്കൂ","stay happy","खुश रहो","ابقَ سعيداً","மகிழ்ச்சியாக இரு","santhoshamaayirikku"]
+];
+var TR_IDX={ml:0,en:1,hi:2,ar:3,ta:4};
+var trMapCache={};
+function trNorm(s){return String(s||"").toLowerCase().replace(/[.,!?;:"'()\[\]{}…।|/\\—–-]+/g," ").replace(/\s+/g," ").trim()}
+function trMap(from,to){
+  var key=from+">"+to;
+  if(trMapCache[key])return trMapCache[key];
+  var map={};
+  TR_LEX.forEach(function(row){
+    var src=row[TR_IDX[from]],dst=row[TR_IDX[to]];
+    if(!src||!dst)return;
+    var k=trNorm(src);
+    if(k&&!(k in map))map[k]=dst;
+    if(from==="ml"&&row[5]){
+      var rk=trNorm(row[5]);
+      if(rk&&!(rk in map))map[rk]=dst;
+    }
+  });
+  trMapCache[key]=map;
+  return map;
+}
+/* dictionary fallback: longest phrase first, unknown words kept as-is */
+function dictTranslate(text,from,to){
+  var map=trMap(from,to);
+  var raw=String(text||"").trim();
+  if(!raw)return{text:"",coverage:1,known:0,total:0};
+  var trail=(raw.match(/[.!?…]+$/)||[""])[0];
+  var words=raw.replace(/[.!?…]+$/,"").split(/\s+/).filter(Boolean);
+  var clean=words.map(function(w){return trNorm(w)});
+  var out=[],known=0,i=0;
+  while(i<words.length){
+    var hit=null,hitLen=0;
+    for(var len=Math.min(5,words.length-i);len>=1;len--){
+      var phrase=clean.slice(i,i+len).join(" ");
+      if(phrase&&map[phrase]){hit=map[phrase];hitLen=len;break}
+    }
+    if(hit){
+      var suf=(words[i+hitLen-1].match(/[,;:]+$/)||[""])[0];
+      out.push(hit+suf);known+=hitLen;i+=hitLen;
+    }
+    else{out.push(words[i]);i++}
+  }
+  var result=out.join(" ");
+  if(to==="en"&&result)result=result.charAt(0).toUpperCase()+result.slice(1);
+  if(trail&&result&&!/[.!?…]$/.test(result))result+=trail;
+  return{text:result,coverage:words.length?known/words.length:1,
+    known:known,total:words.length};
+}
+async function browserTranslator(from,to,onProgress){
+  try{
+    if(window.Translator&&typeof Translator.create==="function"){
+      if(typeof Translator.availability==="function"){
+        var av=await Translator.availability({sourceLanguage:from,targetLanguage:to});
+        if(av==="unavailable")return null;
+      }
+      return await Translator.create({sourceLanguage:from,targetLanguage:to,
+        monitor:function(m){
+          if(m&&m.addEventListener)m.addEventListener("downloadprogress",function(e){
+            if(onProgress)onProgress(e.loaded||0);
+          });
+        }});
+    }
+    if(window.translation&&typeof translation.createTranslator==="function"){
+      if(typeof translation.canTranslate==="function"){
+        var can=await translation.canTranslate({sourceLanguage:from,targetLanguage:to});
+        if(can==="no")return null;
+      }
+      return await translation.createTranslator({sourceLanguage:from,targetLanguage:to});
+    }
+  }catch(e){return null}
+  return null;
+}
+/* translate target fields of the given lines; caller pushes history first */
+async function translateLines(lines,from,to,keepEdited,onProgress){
+  var todo=lines.filter(function(l){
+    return (l[from]||"").trim()&&(!keepEdited||!(l[to]||"").trim());
+  });
+  var stats={done:0,skipped:lines.length-todo.length,method:"dictionary",
+    known:0,total:0};
+  if(!todo.length)return stats;
+  var translator=null;
+  if(from!==to){
+    translator=await browserTranslator(from,to,function(p){
+      if(onProgress)onProgress("Downloading "+langName(to)+" language pack… "+
+        Math.round(p*100)+"%");
+    });
+  }
+  if(translator)stats.method="browser";
+  for(var i=0;i<todo.length;i++){
+    var line=todo[i],src=(line[from]||"").trim(),done=false;
+    if(onProgress)onProgress("Translating "+(i+1)+" / "+todo.length+"…");
+    if(translator){
+      try{
+        var out=await translator.translate(src);
+        if(out&&String(out).trim()){line[to]=String(out).trim();done=true}
+      }catch(e){done=false}
+    }
+    if(!done){
+      var r=dictTranslate(src,from,to);
+      line[to]=r.text;stats.known+=r.known;stats.total+=r.total;
+      if(stats.method==="browser")stats.method="browser+dictionary";
+    }
+    stats.done++;
+  }
+  if(translator&&translator.destroy){try{translator.destroy()}catch(e){}}
+  return stats;
+}
+function trResultText(stats,from,to){
+  if(!stats.done)return "No "+langName(from)+" lines to translate yet. "+
+    "Auto-caption the video, paste a script, or type lines below first.";
+  var msg=stats.done+" line"+(stats.done>1?"s":"")+" translated "+
+    langName(from)+" → "+langName(to);
+  if(stats.method==="browser")msg+=" with your browser's built-in Translator.";
+  else if(stats.method==="browser+dictionary")
+    msg+=" with the browser Translator + built-in dictionary for some lines.";
+  else{
+    msg+=" with the built-in dictionary (browser Translator not available for this pair here).";
+    if(stats.total>0){
+      var pct=Math.round(100*stats.known/stats.total);
+      msg+=" About "+pct+"% of words were in the dictionary; unknown words stayed as they are.";
+    }
+  }
+  if(stats.skipped>0)msg+=" "+stats.skipped+" line(s) skipped (empty or kept as edited).";
+  msg+=" Check and edit each line below — translation is not perfect. Undo can revert.";
+  return msg;
+}
+function updateTranslateUI(){
+  if(!$("translatePanel"))return;
+  $("trFromLabel").textContent=LANGS[state.trFrom].native===langName(state.trFrom)?
+    langName(state.trFrom):langName(state.trFrom)+" "+LANGS[state.trFrom].native;
+  $("trToLabel").textContent=LANGS[state.trTo].native===langName(state.trTo)?
+    langName(state.trTo):langName(state.trTo)+" "+LANGS[state.trTo].native;
+  setSeg("trFromSeg","data-trfrom",state.trFrom);
+  setSeg("trToSeg","data-trto",state.trTo);
+  Array.prototype.forEach.call($("trQuick").querySelectorAll("[data-trpair]"),function(b){
+    b.setAttribute("aria-pressed",
+      b.getAttribute("data-trpair")===state.trFrom+">"+state.trTo?"true":"false");
+  });
+  var show=state.subLang==="both"?"both":
+    state.subLang===state.trTo?"target":
+    state.subLang===state.trFrom?"source":"none";
+  setSeg("trShowSeg","data-trshow",show);
+  setToggle("trKeepToggle",!!state.trKeepEdited);
+  if(!trBusy)$("translateBtn").textContent=
+    "Translate "+langName(state.trFrom)+" → "+langName(state.trTo);
+  $("trCopyBtn").textContent="Copy "+langName(state.trFrom)+" lines";
+  $("ttsLangLabel").textContent="Voice language: "+langName(state.trTo)+
+    (LANGS[state.trTo].native===langName(state.trTo)?"":" "+LANGS[state.trTo].native);
+  setToggle("ttsToggle",!!state.ttsOn);
+  setToggle("ttsMuteToggle",!!state.origMuted);
+  $("ttsVolume").value=state.ttsVolume;
+  $("ttsVolumeOut").textContent=state.ttsVolume+"%";
+  updateVoiceInfo();
+}
+function setTrPair(from,to){
+  if(!LANGS[from]||!LANGS[to])return;
+  if(from===to)to=from==="en"?"ml":"en";
+  state.trFrom=from;state.trTo=to;
+  ttsReset();
+  syncSubUI();markDirty();
+}
+var trBusy=false;
+$("trQuick").addEventListener("click",function(e){
+  var btn=e.target.closest("[data-trpair]");if(!btn)return;
+  var parts=btn.getAttribute("data-trpair").split(">");
+  setTrPair(parts[0],parts[1]);
+  setStatus("Translate direction: "+langName(state.trFrom)+" → "+langName(state.trTo)+
+    ". Tap Translate when your lines are ready.","ok");
+});
+segWire("trFromSeg","data-trfrom",function(v){setTrPair(v,state.trTo)});
+segWire("trToSeg","data-trto",function(v){setTrPair(state.trFrom,v)});
+$("trSwapBtn").addEventListener("click",function(){setTrPair(state.trTo,state.trFrom)});
+segWire("trShowSeg","data-trshow",function(v){
+  state.subLang=v==="both"?"both":v==="target"?state.trTo:state.trFrom;
+  state.subOn=true;syncSubUI();markDirty();
+});
+toggleWire("trKeepToggle",function(on){state.trKeepEdited=on});
+$("translateBtn").addEventListener("click",async function(){
+  if(trBusy)return;
+  if(!state.subtitles.length){
+    $("trStatus").textContent="No subtitle lines yet. Step 1: auto-caption the Malayalam video (button above), paste a script below, import SRT, or tap + Add line and type.";
+    setStatus("Add subtitle lines first — auto-caption, paste a script, or type lines.","err");
+    return;
+  }
+  if(state.trFrom===state.trTo){
+    setStatus("Pick two different languages to translate.","err");return;
+  }
+  trBusy=true;this.disabled=true;this.textContent="Translating…";
+  pushHistory();
+  var stats;
+  try{
+    stats=await translateLines(state.subtitles,state.trFrom,state.trTo,
+      state.trKeepEdited,function(msg){$("trStatus").textContent=msg});
+  }catch(e){
+    stats={done:0,skipped:0,method:"dictionary",known:0,total:0};
+  }
+  trBusy=false;this.disabled=false;
+  if(stats.done){
+    state.subLang="both";state.subOn=true;state.subBurn=true;
+  }
+  syncSubUI();markDirty();
+  var msg=trResultText(stats,state.trFrom,state.trTo);
+  $("trStatus").textContent=msg;
+  setStatus(msg,stats.done?"ok":"err");
+});
+async function translateOneLine(line){
+  if(trBusy)return;
+  if(!(line[state.trFrom]||"").trim()){
+    setStatus("Type the "+langName(state.trFrom)+" line first, then Translate line.","err");
+    return;
+  }
+  trBusy=true;pushHistory();
+  var stats=await translateLines([line],state.trFrom,state.trTo,false,null);
+  trBusy=false;
+  state.subLang="both";state.subOn=true;
+  syncSubUI();markDirty();
+  setStatus(trResultText(stats,state.trFrom,state.trTo),"ok");
+}
+$("trAutoMlBtn").addEventListener("click",function(){
+  if(state.trTo==="ml")state.trTo="en";
+  state.trFrom="ml";
+  autoLang="ml-IN";
+  setSeg("autoLangSeg","data-alang","ml-IN");
+  syncSubUI();markDirty();
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    $("trStatus").textContent="Auto-captions are not supported in this browser, so Malayalam speech cannot be heard here. Paste the Malayalam script below and auto-split, import an SRT, or type the lines — then Translate. (Chrome on Mac/Android usually supports speech recognition.)";
+    setStatus("Auto-captions not supported in this browser — paste or type Malayalam lines, then Translate.","err");
+    return;
+  }
+  $("trStatus").textContent=recogOn?
+    "Stopping auto-captions. Check the Malayalam lines below, edit if needed, then tap Translate.":
+    "Listening in Malayalam… play the video loud near the microphone. Each sentence becomes a line. Tap the Step 1 button again to stop, then Translate "+langName(state.trTo)+".";
+  $("autoCapBtn").click();
+});
+$("trCopyBtn").addEventListener("click",async function(){
+  var lines=state.subtitles.map(function(l){return (l[state.trFrom]||"").trim()})
+    .filter(Boolean);
+  if(!lines.length){
+    setStatus("No "+langName(state.trFrom)+" lines to copy yet.","err");return;
+  }
+  var text=lines.join("\n"),ok=false;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);ok=true;
+    }
+  }catch(e){ok=false}
+  if(!ok){
+    var ta=$("trPasteText");ta.value=text;ta.focus();ta.select();
+    try{ok=document.execCommand("copy")}catch(e){ok=false}
+    if(ok)ta.value="";
+  }
+  setStatus(ok?
+    lines.length+" "+langName(state.trFrom)+" lines copied. Translate them in any translator app, paste the result in the box, tap Apply.":
+    "Copy was blocked by the browser. The lines are in the paste box — long-press / Ctrl+C to copy them.",
+    ok?"ok":"err");
+});
+$("trPasteApplyBtn").addEventListener("click",function(){
+  if(!state.subtitles.length){
+    setStatus("Add subtitle lines first, then apply a pasted translation.","err");return;
+  }
+  var pieces=$("trPasteText").value.split(/\n+/).map(function(l){return l.trim()})
+    .filter(Boolean);
+  if(!pieces.length){
+    setStatus("Paste the translated lines first — one line per subtitle line.","err");return;
+  }
+  pushHistory();
+  var n=Math.min(pieces.length,state.subtitles.length);
+  for(var i=0;i<n;i++)state.subtitles[i][state.trTo]=pieces[i];
+  state.subLang="both";state.subOn=true;state.subBurn=true;
+  syncSubUI();markDirty();
+  var msg=n+" translated line(s) applied ("+langName(state.trTo)+"). Both languages now show on the video.";
+  if(pieces.length!==state.subtitles.length)
+    msg+=" Note: you pasted "+pieces.length+" lines for "+state.subtitles.length+
+      " subtitle lines — check the order and edit below.";
+  $("trStatus").textContent=msg;
+  setStatus(msg,"ok");
+});
+$("trSrtBothBtn").addEventListener("click",function(){downloadSubs(false,"both")});
+$("trSrtTargetBtn").addEventListener("click",function(){downloadSubs(false,"target")});
+/* translated voice: speechSynthesis synced to subtitle lines.
+   Browsers cannot capture this voice into MediaRecorder directly;
+   desktop Chrome tab-audio capture is offered as the record path. */
+var lastSpokenId=null,ttsRecording=false;
+function ttsSupported(){
+  return "speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined";
+}
+function pickVoice(code){
+  if(!ttsSupported())return null;
+  var voices=[];
+  try{voices=speechSynthesis.getVoices()||[]}catch(e){}
+  var exact=LANGS[code].speech.toLowerCase();
+  var i;
+  for(i=0;i<voices.length;i++)
+    if((voices[i].lang||"").toLowerCase()===exact)return voices[i];
+  for(i=0;i<voices.length;i++)
+    if((voices[i].lang||"").toLowerCase().indexOf(code)===0)return voices[i];
+  return null;
+}
+function updateVoiceInfo(){
+  var el=$("ttsVoiceInfo");if(!el)return;
+  if(!ttsSupported()){
+    el.textContent="Text-to-speech is not supported in this browser, so the translated voice cannot play here. Subtitles and SRT export still work.";
+    return;
+  }
+  var v=pickVoice(state.trTo);
+  el.textContent=v?
+    langName(state.trTo)+" voice found on this device: "+v.name+".":
+    "No "+langName(state.trTo)+" voice found on this device — the browser may use a default voice or stay silent. Add a "+langName(state.trTo)+" voice in your device speech settings for best results.";
+}
+if(ttsSupported()&&speechSynthesis.addEventListener)
+  speechSynthesis.addEventListener("voiceschanged",updateVoiceInfo);
+function speakText(text,code,dur){
+  if(!ttsSupported()||!text)return false;
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang=LANGS[code].speech;
+    var v=pickVoice(code);
+    if(v)u.voice=v;
+    u.volume=clamp(state.ttsVolume/100,0,1);
+    if(dur&&dur>0){
+      var est=text.length/14;
+      u.rate=clamp(est/dur,0.75,1.5);
+    }
+    speechSynthesis.speak(u);
+    return true;
+  }catch(e){return false}
+}
+function ttsTick(){
+  if(!state.ttsOn||state.exporting||!state.playing)return;
+  var sub=activeSubtitle(state.playhead);
+  if(!sub||sub.id===lastSpokenId)return;
+  var text=(sub[state.trTo]||"").trim();
+  if(!text)return;
+  lastSpokenId=sub.id;
+  speakText(text,state.trTo,sub.end-sub.start);
+}
+function ttsReset(){
+  lastSpokenId=null;
+  if(ttsSupported()){try{speechSynthesis.cancel()}catch(e){}}
+}
+function ttsStop(){ttsReset()}
+toggleWire("ttsToggle",function(on){
+  state.ttsOn=on;
+  if(on&&!ttsSupported()){
+    setStatus("Text-to-speech is not supported in this browser. Translated subtitles still burn into the export.","err");
+  }else if(on){
+    var has=state.subtitles.some(function(l){return (l[state.trTo]||"").trim()});
+    setStatus(has?
+      "Translated voice on ("+langName(state.trTo)+"). Press Play — each line is spoken as it appears.":
+      "Translated voice on. Translate your lines first, then Press Play to hear "+langName(state.trTo)+".","ok");
+    if(state.playing)ttsReset();
+  }else ttsStop();
+  updateVoiceInfo();
+});
+toggleWire("ttsMuteToggle",function(on){
+  state.origMuted=on;syncSoundUI();
+  setStatus(on?"Original video sound muted — only the translated voice (and music) will play.":
+    "Original video sound back on.","ok");
+});
+$("ttsVolume").addEventListener("input",function(){
+  state.ttsVolume=parseFloat(this.value);
+  $("ttsVolumeOut").textContent=this.value+"%";
+});
+$("ttsTestBtn").addEventListener("click",function(){
+  var samples={en:"Hello, this is your translated voice.",
+    ml:"നമസ്കാരം, ഇത് നിങ്ങളുടെ വിവർത്തന ശബ്ദമാണ്.",
+    hi:"नमस्ते, यह आपकी अनुवादित आवाज़ है।",
+    ar:"مرحباً، هذا هو صوت الترجمة الخاص بك.",
+    ta:"வணக்கம், இது உங்கள் மொழிபெயர்ப்பு குரல்."};
+  var first=state.subtitles.filter(function(l){
+    return (l[state.trTo]||"").trim()})[0];
+  var text=first?first[state.trTo].trim():samples[state.trTo];
+  if(!speakText(text,state.trTo,0)){
+    setStatus("Text-to-speech is not supported in this browser.","err");return;
+  }
+  setStatus("Speaking "+langName(state.trTo)+": “"+text+"”","ok");
+});
+var ttsRec=null,ttsRecStream=null,ttsRecChunks=[],ttsRecTimer=0,ttsRecPrevMuted=false;
+function stopTtsRecord(){
+  if(ttsRecTimer){clearInterval(ttsRecTimer);ttsRecTimer=0}
+  if(ttsRec&&ttsRec.state!=="inactive"){try{ttsRec.stop()}catch(e){}}
+}
+$("ttsRecordBtn").addEventListener("click",async function(){
+  var btn=this;
+  if(ttsRecording){stopTtsRecord();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia||
+     typeof MediaRecorder==="undefined"){
+    $("ttsStatus").textContent="Recording the spoken voice into the export needs desktop Chrome tab-audio capture, which this browser does not offer (iPhone Safari included). Here the voice plays in preview only; the export keeps the burned subtitles. On a Mac/Windows Chrome, open Swalii and use this button.";
+    setStatus("Voice recording into export needs desktop Chrome. On this device the voice is preview-only; subtitles burn into the export.","err");
+    return;
+  }
+  if(!state.clips.length){
+    setStatus("Add your video first, then record the translated voice.","err");return;
+  }
+  var has=state.subtitles.some(function(l){return (l[state.trTo]||"").trim()});
+  if(!has){
+    setStatus("Translate your lines first — there is no "+langName(state.trTo)+" text to speak yet.","err");
+    return;
+  }
+  $("ttsStatus").textContent="In the share picker choose “This Tab” and tick “Share tab audio”, then the video plays once while the translated voice is recorded. Original sound is muted during recording so the capture stays clean (music, if on, will also be captured).";
+  var stream;
+  try{
+    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+  }catch(e){
+    setStatus("Tab sharing was cancelled. Choose This Tab + Share tab audio to record the voice.","err");
+    return;
+  }
+  var audioTracks=stream.getAudioTracks();
+  if(!audioTracks.length){
+    stream.getTracks().forEach(function(t){t.stop()});
+    $("ttsStatus").textContent="No tab audio was shared, so nothing could be recorded. Try again and tick “Share tab audio” (desktop Chrome, This Tab).";
+    setStatus("No tab audio shared — tick Share tab audio and try again.","err");
+    return;
+  }
+  ttsRecStream=stream;ttsRecChunks=[];
+  try{ttsRec=new MediaRecorder(new MediaStream(audioTracks))}
+  catch(e){
+    stream.getTracks().forEach(function(t){t.stop()});
+    setStatus("Voice recording could not start in this browser.","err");return;
+  }
+  ttsRec.ondataavailable=function(e){if(e.data&&e.data.size)ttsRecChunks.push(e.data)};
+  ttsRec.onstop=function(){
+    ttsRecording=false;
+    btn.textContent="Record voice into export";btn.classList.remove("recording");
+    if(ttsRecStream)ttsRecStream.getTracks().forEach(function(t){t.stop()});
+    ttsRecStream=null;
+    pause();
+    state.origMuted=ttsRecPrevMuted;syncSoundUI();
+    var blob=new Blob(ttsRecChunks,{type:(ttsRec&&ttsRec.mimeType)||"audio/webm"});
+    if(!blob.size){
+      setStatus("No voice was recorded. Try again with Share tab audio ticked.","err");
+      return;
+    }
+    if(voiceUrl)URL.revokeObjectURL(voiceUrl);
+    voiceUrl=URL.createObjectURL(blob);
+    voiceEl.src=voiceUrl;voiceEl.load();
+    state.voiceStart=0;
+    state.voiceName="Translated voice ("+langName(state.trTo)+")";
+    $("voiceName").innerHTML="<b></b> · starts at 0:00 in video · inside the export";
+    $("voiceName").querySelector("b").textContent=state.voiceName;
+    $("removeVoiceBtn").disabled=false;
+    state.ttsOn=false;syncSubUI();
+    ensureAudioGraph();applyVolumes();
+    $("ttsStatus").textContent="Translated voice recorded and placed on the voice track — it will be mixed into your export. Live speaking was turned off so you do not hear it twice in preview; the recorded voice plays instead. Adjust Voice volume in the Audio tab.";
+    setStatus("Translated voice recorded. It is now inside the export — tap Export when ready.","ok");
+  };
+  ttsRecPrevMuted=state.origMuted;
+  state.origMuted=true;syncSoundUI();
+  state.ttsOn=true;syncSubUI();
+  state.playhead=0;
+  ttsRecording=true;
+  btn.textContent="■ Stop recording voice";btn.classList.add("recording");
+  ttsRec.start(250);
+  play();
+  var startedAt=Date.now(),total=totalDur();
+  ttsRecTimer=setInterval(function(){
+    if((Date.now()-startedAt)/1000>=total+0.4||!state.playing)stopTtsRecord();
+  },300);
+  setStatus("Recording translated voice… let the video play to the end, or tap Stop.","");
+});
+
+/* ---------- creator tools: silence, face blur, brush, thumbnail, viral, music tones ---------- */
+var silenceMode="normal",brushArmed=false,brushMode="blur",brushSizeVal=14;
+var chromaPickArmed=false;
+function syncCreatorUI(){
+  if(!$("brushStatus"))return;
+  setToggle("smoothSlowToggle",!!state.smoothSlow);
+  var c=selectedClip();
+  var n=c&&c.blurRegions?c.blurRegions.length:0;
+  $("brushStatus").textContent=n?
+    n+" blur/cover region(s) on the selected clip — inside the export.":
+    "No blur regions on the selected clip yet.";
+  $("brushBtn").textContent=brushArmed?"🖌 Brush: ON — drag on preview":"🖌 Brush: off";
+  $("brushBtn").setAttribute("aria-pressed",brushArmed?"true":"false");
+}
+segWire("silenceSeg","data-silence",function(v){silenceMode=v});
+$("silenceBtn").addEventListener("click",async function(){
+  var c=selectedClip();
+  if(!c||c.kind!=="video"){
+    setStatus("Select a video clip first, then Auto remove silence.","err");return;
+  }
+  if(!c.file){
+    setStatus("This clip's file is not available in this session. Add the video again, then remove silence.","err");
+    return;
+  }
+  var btn=this;btn.disabled=true;
+  $("silenceStatus").textContent="Listening to the clip on your device…";
+  try{
+    ensureAudioGraph();
+    var AC=window.AudioContext||window.webkitAudioContext;
+    var decodeCtx=audioCtx||new AC();
+    var buf=await c.file.arrayBuffer();
+    var audio=await decodeCtx.decodeAudioData(buf.slice(0));
+    var data=audio.getChannelData(0),sr=audio.sampleRate;
+    var win=Math.max(1,Math.floor(sr*0.05)),rms=[];
+    for(var i=0;i+win<=data.length;i+=win){
+      var sum=0;
+      for(var j=0;j<win;j+=8){var v=data[i+j];sum+=v*v}
+      rms.push(Math.sqrt(sum/(win/8)));
+    }
+    var sorted=rms.slice().sort(function(a,b){return a-b});
+    var peak=sorted[Math.floor(sorted.length*0.98)]||0.001;
+    var factor=silenceMode==="gentle"?0.035:silenceMode==="strong"?0.12:0.07;
+    var thr=Math.max(0.006,peak*factor);
+    var start=c.trimStart,end=c.trimEnd,segments=[],segStart=null;
+    var i0=Math.floor(start/0.05),i1=Math.min(rms.length,Math.ceil(end/0.05));
+    for(var k=i0;k<i1;k++){
+      var loud=rms[k]>=thr;
+      if(loud&&segStart===null)segStart=k*0.05;
+      if(!loud&&segStart!==null){
+        /* look ahead: keep segment open through short pauses */
+        var gap=0;
+        while(k+gap<i1&&rms[k+gap]<thr&&gap<7)gap++;
+        if(k+gap>=i1||gap>=7){
+          segments.push([segStart,k*0.05]);segStart=null;k+=gap-1;
+        }
+      }
+    }
+    if(segStart!==null)segments.push([segStart,end]);
+    segments=segments.map(function(s){
+      return[Math.max(start,s[0]-0.12),Math.min(end,s[1]+0.12)];
+    }).filter(function(s){return s[1]-s[0]>=0.35});
+    /* merge overlaps after padding */
+    var merged=[];
+    segments.forEach(function(s){
+      var last=merged[merged.length-1];
+      if(last&&s[0]<=last[1]+0.05)last[1]=Math.max(last[1],s[1]);
+      else merged.push(s.slice());
+    });
+    segments=merged.slice(0,60);
+    var kept=segments.reduce(function(a,s){return a+(s[1]-s[0])},0);
+    var removed=Math.max(0,(end-start)-kept);
+    if(!segments.length){
+      $("silenceStatus").textContent="No clear talking parts found — the clip may be very quiet. Try Gentle, or check the original sound volume.";
+      setStatus("No loud parts found. Try Gentle sensitivity.","err");
+      btn.disabled=false;return;
+    }
+    if(segments.length===1&&removed<0.4){
+      $("silenceStatus").textContent="No long silence found in this clip — nothing to remove.";
+      setStatus("No long silence found in the selected clip.","ok");
+      btn.disabled=false;return;
+    }
+    pushHistory();
+    var idx=state.clips.indexOf(c),newClips=[];
+    segments.forEach(function(s,si){
+      var piece=si===0?c:fastClone(c);
+      piece.trimStart=Math.round(s[0]*10)/10;
+      piece.trimEnd=Math.round(s[1]*10)/10;
+      newClips.push(piece);
+    });
+    state.clips.splice.apply(state.clips,[idx,1].concat(newClips));
+    state.selectedId=newClips[0].id;
+    state.playhead=0;
+    syncAllUI();markDirty();
+    var msg="Silence removed: "+segments.length+" talking piece(s) kept, about "+
+      removed.toFixed(1)+" sec of quiet cut. Undo brings the full clip back.";
+    $("silenceStatus").textContent=msg;
+    setStatus(msg,"ok");
+  }catch(e){
+    $("silenceStatus").textContent="This clip's audio could not be analysed in your browser. Try a video recorded on this phone, or trim manually.";
+    setStatus("Silence removal failed for this file in this browser.","err");
+  }
+  btn.disabled=false;
+});
+/* face blur + brush */
+segWire("brushModeSeg","data-brushmode",function(v){brushMode=v});
+$("brushSize").addEventListener("input",function(){
+  brushSizeVal=parseFloat(this.value);$("brushSizeOut").textContent=this.value;
+});
+$("brushBtn").addEventListener("click",function(){
+  brushArmed=!brushArmed;chromaPickArmed=false;
+  stage.style.touchAction=brushArmed?"none":"";
+  syncCreatorUI();
+  setStatus(brushArmed?
+    "Brush ON: drag over the face/object in the preview. Tap Brush again to turn off.":
+    "Brush off.","ok");
+});
+$("brushUndoBtn").addEventListener("click",function(){
+  var c=selectedClip();
+  if(!c||!c.blurRegions||!c.blurRegions.length)return;
+  pushHistory();c.blurRegions.pop();syncCreatorUI();markDirty();
+});
+$("brushClearBtn").addEventListener("click",function(){
+  var c=selectedClip();
+  if(!c||!c.blurRegions||!c.blurRegions.length)return;
+  pushHistory();c.blurRegions=[];syncCreatorUI();markDirty();
+  setStatus("Blur regions cleared from the selected clip.","ok");
+});
+$("faceBlurBtn").addEventListener("click",async function(){
+  var c=selectedClip();
+  if(!c){setStatus("Add/select a clip first, move to a clear face frame, then Auto face blur.","err");return}
+  if(!window.FaceDetector){
+    setStatus("Auto face detection is not available in this browser. Use the Brush: turn it on and drag over each face in the preview.","err");
+    $("brushStatus").textContent="FaceDetector not available here — brush the faces manually (Brush button above).";
+    return;
+  }
+  pause();draw();
+  try{
+    var detector=new window.FaceDetector({fastMode:false,maxDetectedFaces:10});
+    var faces=await detector.detect(canvas);
+    if(!faces||!faces.length){
+      setStatus("No face found in this frame. Move the playhead to a clear face, or brush manually.","err");
+      return;
+    }
+    pushHistory();
+    if(!c.blurRegions)c.blurRegions=[];
+    var m=Math.min(canvas.width,canvas.height);
+    faces.forEach(function(f){
+      var b=f.boundingBox;
+      c.blurRegions.push({
+        x:(b.x+b.width/2)/canvas.width,
+        y:(b.y+b.height/2)/canvas.height,
+        r:Math.max(b.width,b.height)*0.62/m,
+        mode:"blur"});
+    });
+    syncCreatorUI();markDirty();draw();
+    setStatus(faces.length+" face(s) blurred on the selected clip. Regions stay fixed — split the clip if faces move a lot.","ok");
+  }catch(e){
+    setStatus("Face detection failed in this browser. Brush the faces manually.","err");
+  }
+});
+var brushStrokeHistory=false,lastBrushPos=null;
+function stagePos(e){
+  var rect=stage.getBoundingClientRect();
+  return{x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height};
+}
+function addBrushAt(pos){
+  var c=selectedClip();if(!c)return;
+  if(!c.blurRegions)c.blurRegions=[];
+  var r=brushSizeVal/200;
+  if(lastBrushPos){
+    var dx=(pos.x-lastBrushPos.x),dy=(pos.y-lastBrushPos.y);
+    if(Math.sqrt(dx*dx+dy*dy)<r*0.7)return;
+  }
+  if(!brushStrokeHistory){pushHistory();brushStrokeHistory=true}
+  c.blurRegions.push({x:clamp(pos.x,0,1),y:clamp(pos.y,0,1),r:r,mode:brushMode});
+  lastBrushPos=pos;
+  syncCreatorUI();markDirty();draw();
+}
+stage.addEventListener("pointerdown",function(e){
+  if(chromaPickArmed){
+    e.preventDefault();
+    var pos=stagePos(e);
+    draw();
+    try{
+      var px=clamp(Math.floor(pos.x*canvas.width),0,canvas.width-1);
+      var py=clamp(Math.floor(pos.y*canvas.height),0,canvas.height-1);
+      var d=ctx.getImageData(px,py,1,1).data;
+      var hex="#"+[d[0],d[1],d[2]].map(function(v){
+        return ("0"+v.toString(16)).slice(-2)}).join("");
+      var c=selectedClip()||target();
+      pushHistory();
+      c.chromaColor=hex;c.chromaOn=true;
+      chromaPickArmed=false;
+      $("chromaPickBtn").setAttribute("aria-pressed","false");
+      syncAllUI();markDirty();
+      setStatus("Background colour picked ("+hex+") and chroma key turned on. Adjust Key strength if edges look rough.","ok");
+    }catch(err){
+      chromaPickArmed=false;
+      setStatus("Colour pick failed in this browser. Pick the colour with the colour box instead.","err");
+    }
+    return;
+  }
+  if(!brushArmed)return;
+  e.preventDefault();
+  brushStrokeHistory=false;lastBrushPos=null;
+  addBrushAt(stagePos(e));
+});
+stage.addEventListener("pointermove",function(e){
+  if(!brushArmed||!(e.buttons&1))return;
+  e.preventDefault();
+  addBrushAt(stagePos(e));
+});
+stage.addEventListener("pointerup",function(){lastBrushPos=null;brushStrokeHistory=false});
+/* thumbnail maker */
+var thumbStyle="bold",thumbBlob=null,thumbUrl=null;
+segWire("thumbStyleSeg","data-thumbstyle",function(v){thumbStyle=v});
+$("thumbBtn").addEventListener("click",function(){
+  if(!state.clips.length){
+    setStatus("Add a video/photo first, move to the best frame, then Make thumbnail.","err");
+    return;
+  }
+  pause();draw();
+  var dims=dimsFor(1080,state.ratio);
+  var tc=document.createElement("canvas");
+  tc.width=dims.w;tc.height=dims.h;
+  var x=tc.getContext("2d");
+  /* cover-crop current frame */
+  var scale=Math.max(tc.width/canvas.width,tc.height/canvas.height);
+  var dw=canvas.width*scale,dh=canvas.height*scale;
+  x.drawImage(canvas,(tc.width-dw)/2,(tc.height-dh)/2,dw,dh);
+  var styles={
+    bold:{color:"#ffffff",bar:"#1ec8dc",shade:0.62,upper:true},
+    yellow:{color:"#ffd60a",bar:"#ff3b30",shade:0.66,upper:true},
+    neon:{color:"#7df9ff",bar:"#c026d3",shade:0.72,upper:true},
+    minimal:{color:"#ffffff",bar:"#ffffff",shade:0.34,upper:false}
+  };
+  var st=styles[thumbStyle]||styles.bold;
+  var grad=x.createLinearGradient(0,tc.height*0.42,0,tc.height);
+  grad.addColorStop(0,"rgba(0,0,0,0)");
+  grad.addColorStop(1,"rgba(0,0,0,"+st.shade+")");
+  x.fillStyle=grad;x.fillRect(0,0,tc.width,tc.height);
+  var title=($("thumbTitle").value||"").trim()||
+    (state.texts[0]&&state.texts[0].text.trim())||"WATCH THIS";
+  if(st.upper)title=title.toUpperCase();
+  var fs=Math.round(tc.width*0.105);
+  x.textAlign="center";x.textBaseline="middle";
+  function wrapTitle(size){
+    x.font="900 "+size+"px -apple-system,'Noto Sans Malayalam','Segoe UI',sans-serif";
+    var words=title.split(/\s+/),lines=[],line="";
+    words.forEach(function(w){
+      var test=line?line+" "+w:w;
+      if(x.measureText(test).width>tc.width*0.88&&line){lines.push(line);line=w}
+      else line=test;
+    });
+    if(line)lines.push(line);
+    return lines;
+  }
+  var lines=wrapTitle(fs);
+  while(lines.length>3&&fs>40){fs=Math.round(fs*0.88);lines=wrapTitle(fs)}
+  var lh=fs*1.14,blockH=lines.length*lh;
+  var cy=tc.height*0.86-blockH/2;
+  x.fillStyle=st.bar;
+  var barW=Math.min(tc.width*0.34,240);
+  x.fillRect((tc.width-barW)/2,cy-blockH/2-fs*0.42,barW,Math.max(8,fs*0.13));
+  x.shadowColor="rgba(0,0,0,0.85)";x.shadowBlur=fs*0.16;x.shadowOffsetY=4;
+  x.lineWidth=Math.max(3,fs*0.09);x.strokeStyle="rgba(0,0,0,0.75)";x.lineJoin="round";
+  x.fillStyle=st.color;
+  lines.forEach(function(l,i){
+    var y=cy-blockH/2+lh*(i+0.5);
+    x.strokeText(l,tc.width/2,y);
+    x.fillText(l,tc.width/2,y);
+  });
+  tc.toBlob(function(blob){
+    if(!blob){setStatus("Thumbnail could not be created in this browser.","err");return}
+    thumbBlob=blob;
+    if(thumbUrl)URL.revokeObjectURL(thumbUrl);
+    thumbUrl=URL.createObjectURL(blob);
+    var img=$("thumbPreview");img.src=thumbUrl;img.hidden=false;
+    $("thumbSaveBtn").hidden=false;
+    $("thumbStatus").textContent="Thumbnail ready ("+tc.width+" × "+tc.height+", no watermark). Tap Save thumbnail.";
+    setStatus("Thumbnail ready — tap Save thumbnail.","ok");
+  },"image/png");
+});
+$("thumbSaveBtn").addEventListener("click",async function(){
+  if(!thumbBlob)return;
+  var file=null;
+  try{file=new File([thumbBlob],"swalii-thumbnail.png",{type:"image/png"})}catch(e){}
+  if(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:"Swalii thumbnail"});return}
+    catch(e){if(e&&e.name==="AbortError")return}
+  }
+  triggerDownload(thumbUrl,"swalii-thumbnail.png");
+  setStatus("Thumbnail downloading (PNG, no watermark).","ok");
+});
+/* viral title + hashtags */
+var viralCat="travel";
+$("viralCat").addEventListener("click",function(e){
+  var btn=e.target.closest("[data-viralcat]");if(!btn)return;
+  viralCat=btn.getAttribute("data-viralcat");
+  Array.prototype.forEach.call(this.querySelectorAll("[data-viralcat]"),function(b){
+    b.setAttribute("aria-pressed",b===btn?"true":"false")});
+});
+var VIRAL={
+  travel:{titles:["{t} 😍 You Won't Believe This Place!","{t} | Best Trip Ever ✈","Hidden Gem: {t} 🔥","{t} in 30 Seconds ⏱","Wait For The View… {t} 🌄","{t} — Full Guide in Caption 👇"],
+    tags:"#travel #wanderlust #travelreels #explore #nature #trip #vacation #travelgram #instatravel #beautifuldestinations #reels #viral #fyp #travelblogger #adventure"},
+  malayalam:{titles:["{t} 😍 കണ്ടാൽ ഞെട്ടും!","{t} | അടിപൊളി വീഡിയോ 🔥","{t} — അവസാനം വരെ കാണൂ 👀","ഇതാണ് {t} 💯","{t} | Malayalam Vlog","{t} സൂപ്പർ ആണ് കേട്ടോ 😎"],
+    tags:"#malayalam #kerala #mallu #malayalamreels #keralagram #mallugram #malayali #kochi #keralatourism #reels #viral #fyp #malayalamstatus #godsowncountry"},
+  dubai:{titles:["{t} 🇦🇪 Dubai Life","{t} | Gulf Life Reality","{t} in Dubai 😍","Pravasi Life: {t}","{t} — Abu Dhabi / Dubai Diaries","{t} 🔥 UAE Vibes"],
+    tags:"#dubai #uae #abudhabi #dubailife #pravasi #gulf #mallu #kerala #dubaireels #visitdubai #reels #viral #fyp #expatlife #mydubai"},
+  food:{titles:["{t} 🤤 Taste Test!","{t} | Must Try Food 🔥","{t} — Full Recipe in Caption","Rating {t} ⭐","{t} ASMR 😋","Best {t} Ever?"],
+    tags:"#food #foodie #foodreels #instafood #yummy #delicious #foodblogger #recipe #tasty #reels #viral #fyp #foodlover #streetfood"},
+  motivation:{titles:["{t} 💪 Never Give Up","{t} | Your Time Will Come 🔥","Read This: {t}","{t} — Success Mindset","{t} ✨ Believe in Yourself","Day 1 of {t} 🚀"],
+    tags:"#motivation #success #mindset #hustle #nevergiveup #inspiration #goals #entrepreneur #reels #viral #fyp #positivity #hardwork #dreambig"},
+  product:{titles:["{t} 🔥 Must Have!","{t} | Honest Review ⭐","{t} — Link in Bio 🛒","Why Everyone Wants {t}","{t} Unboxing 📦","{t} Worth It? Watch This"],
+    tags:"#product #review #unboxing #musthave #shopping #amazonfinds #gadget #reels #viral #fyp #onlineshopping #trending #smallbusiness"},
+  funny:{titles:["{t} 😂 Wait For End!","{t} | Try Not To Laugh 🤣","{t} — Full Comedy","POV: {t} 😅","{t} 🔥 Viral Funny Moment","{t} — Last Scene 😂"],
+    tags:"#funny #comedy #memes #funnyreels #lol #humor #viral #fyp #reels #trending #funnyvideos #laugh #mallucomedy"}
+};
+$("viralBtn").addEventListener("click",function(){
+  var topic=($("viralTopic").value||"").trim()||
+    (state.texts[0]&&state.texts[0].text.trim())||"My New Video";
+  var pack=VIRAL[viralCat]||VIRAL.travel;
+  $("viralTitles").value=pack.titles.map(function(t,i){
+    return (i+1)+". "+t.replace("{t}",topic);
+  }).join("\n");
+  var topicTags=topic.toLowerCase().replace(/[^a-z0-9\s]/g,"").split(/\s+/)
+    .filter(function(w){return w.length>2}).slice(0,4)
+    .map(function(w){return "#"+w}).join(" ");
+  $("viralTags").value=pack.tags+(topicTags?" "+topicTags:"");
+  setStatus("Titles + hashtags ready. Copy and paste into Instagram / YouTube.","ok");
+});
+async function copyBox(id,label){
+  var ta=$(id);
+  if(!ta.value.trim()){setStatus("Generate first, then copy.","err");return}
+  var ok=false;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(ta.value);ok=true;
+    }
+  }catch(e){ok=false}
+  if(!ok){
+    ta.focus();ta.select();
+    try{ok=document.execCommand("copy")}catch(e){ok=false}
+  }
+  setStatus(ok?label+" copied. Paste it in your post caption.":
+    "Copy blocked — long-press / Ctrl+C the text box.",ok?"ok":"err");
+}
+$("viralCopyTitles").addEventListener("click",function(){copyBox("viralTitles","Titles")});
+$("viralCopyTags").addEventListener("click",function(){copyBox("viralTags","Hashtags")});
+/* background music tones: generated loops, copyright-free */
+var toneLen=30,toneBusy=false;
+segWire("toneLenSeg","data-tonelen",function(v){toneLen=parseInt(v,10)||30});
+var TONE_DEFS={
+  chill:{label:"Chill piano",bpm:72,wave:"triangle",chords:[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]],melody:[440,523.3,659.3,523.3,440,392,440,0],beat:"soft"},
+  energetic:{label:"Energetic beat",bpm:128,wave:"sawtooth",chords:[[110,220,261.6],[87.3,174.6,220],[98,196,246.9],[130.8,261.6,329.6]],melody:[440,440,523.3,659.3,587.3,523.3,440,392],beat:"hard"},
+  cinematic:{label:"Cinematic",bpm:60,wave:"sawtooth",chords:[[146.8,220,293.7],[116.5,174.6,233.1],[174.6,261.6,349.2],[130.8,196,261.6]],melody:[293.7,349.2,440,349.2,293.7,261.6,293.7,0],beat:"soft"},
+  happy:{label:"Happy pop",bpm:112,wave:"triangle",chords:[[261.6,329.6,392],[196,246.9,293.7],[220,261.6,329.6],[174.6,220,261.6]],melody:[523.3,587.3,659.3,784,659.3,587.3,523.3,587.3],beat:"pop"},
+  lofi:{label:"Lo-fi",bpm:80,wave:"sine",chords:[[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,349.2],[164.8,196,246.9,293.7]],melody:[440,0,523.3,493.9,440,0,392,440],beat:"soft"},
+  travel:{label:"Travel vibe",bpm:100,wave:"triangle",chords:[[293.7,369.99,440],[246.9,293.7,369.99],[220,277.2,329.6],[196,246.9,293.7]],melody:[587.3,659.3,739.99,880,739.99,659.3,587.3,659.3],beat:"pop"}
+};
+function toneOsc(x,type,freq,t,dur,gain,dest,slideTo){
+  var o=x.createOscillator(),g=x.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(gain,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(dest);
+  o.start(t);o.stop(t+dur+0.05);
+}
+function toneNoise(x,t,dur,gain,dest,high){
+  var len=Math.max(1,Math.floor(x.sampleRate*dur));
+  var buf=x.createBuffer(1,len,x.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=x.createBufferSource();src.buffer=buf;
+  var f=x.createBiquadFilter();f.type=high?"highpass":"lowpass";
+  f.frequency.value=high?6000:900;
+  var g=x.createGain();g.gain.value=gain;
+  src.connect(f);f.connect(g);g.connect(dest);src.start(t);
+}
+async function renderTone(key,seconds){
+  var def=TONE_DEFS[key];
+  var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!OC)throw new Error("offline audio unsupported");
+  var sr=44100,x=new OC(2,sr*seconds,sr);
+  var master=x.createGain();master.gain.value=0.85;
+  var comp=x.createDynamicsCompressor();
+  master.connect(comp);comp.connect(x.destination);
+  var beatSec=60/def.bpm,barSec=beatSec*4;
+  var bars=Math.ceil(seconds/barSec);
+  for(var bar=0;bar<bars;bar++){
+    var t0=bar*barSec,chord=def.chords[bar%def.chords.length];
+    chord.forEach(function(freq){
+      toneOsc(x,def.wave,freq,t0,barSec*1.02,def.wave==="sawtooth"?0.045:0.09,master);
+      toneOsc(x,"sine",freq/2,t0,barSec*1.02,0.05,master);
+    });
+    for(var b=0;b<4;b++){
+      var bt=t0+b*beatSec;
+      if(bt>=seconds)break;
+      if(def.beat==="hard"){
+        toneOsc(x,"sine",150,bt,0.22,0.5,master,45);
+        if(b%2===1)toneNoise(x,bt,0.14,0.16,master,false);
+        toneNoise(x,bt+beatSec/2,0.05,0.07,master,true);
+      }else if(def.beat==="pop"){
+        if(b%2===0)toneOsc(x,"sine",130,bt,0.18,0.28,master,55);
+        else toneNoise(x,bt,0.1,0.1,master,false);
+        toneNoise(x,bt+beatSec/2,0.04,0.045,master,true);
+      }else{
+        if(b===0)toneOsc(x,"sine",110,bt,0.3,0.16,master,55);
+        if(b===2)toneNoise(x,bt,0.08,0.05,master,false);
+      }
+      var mel=def.melody[(bar*4+b)%def.melody.length];
+      if(mel)toneOsc(x,"triangle",mel,bt,beatSec*0.92,0.11,master);
+    }
+  }
+  /* gentle fade out */
+  master.gain.setValueAtTime(0.85,Math.max(0,seconds-1.2));
+  master.gain.linearRampToValueAtTime(0.0001,seconds);
+  return await x.startRendering();
+}
+function bufferToWav(buffer){
+  var nCh=Math.min(2,buffer.numberOfChannels),sr=buffer.sampleRate;
+  var len=buffer.length,bytes=44+len*nCh*2;
+  var ab=new ArrayBuffer(bytes),v=new DataView(ab);
+  function wstr(off,s){for(var i=0;i<s.length;i++)v.setUint8(off+i,s.charCodeAt(i))}
+  wstr(0,"RIFF");v.setUint32(4,bytes-8,true);wstr(8,"WAVEfmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nCh,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*nCh*2,true);
+  v.setUint16(32,nCh*2,true);v.setUint16(34,16,true);
+  wstr(36,"data");v.setUint32(40,len*nCh*2,true);
+  var chans=[];
+  for(var c=0;c<nCh;c++)chans.push(buffer.getChannelData(c));
+  var off=44;
+  for(var i=0;i<len;i++){
+    for(var c2=0;c2<nCh;c2++){
+      var s=clamp(chans[c2][i],-1,1);
+      v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;
+    }
+  }
+  return new Blob([ab],{type:"audio/wav"});
+}
+$("toneGrid").addEventListener("click",async function(e){
+  var btn=e.target.closest("[data-tone]");if(!btn||toneBusy)return;
+  var key=btn.getAttribute("data-tone"),def=TONE_DEFS[key];
+  toneBusy=true;
+  $("toneStatus").textContent="Creating "+def.label+" ("+toneLen+" sec) on your device…";
+  try{
+    var buffer=await renderTone(key,toneLen);
+    var blob=bufferToWav(buffer);
+    if(musicUrl&&musicUrl.indexOf("blob:")===0)URL.revokeObjectURL(musicUrl);
+    musicUrl=URL.createObjectURL(blob);musicFile=null;
+    musicEl.src=musicUrl;musicEl.load();
+    state.musicName=def.label+" · generated tone";
+    state.musicOn=true;state.musicLoop=true;
+    $("musicName").innerHTML="<b></b> · generated on device · copyright-free";
+    $("musicName").querySelector("b").textContent=state.musicName;
+    $("removeMusicBtn").disabled=false;
+    $("tonePreviewBtn").disabled=false;
+    ensureAudioGraph();syncSoundUI();applyVolumes();
+    $("toneStatus").textContent=def.label+" added as your music ("+toneLen+
+      " sec, loops). Press Play to hear it with the video. It is inside the export, no watermark.";
+    setStatus(def.label+" music added. Press Play.","ok");
+  }catch(err){
+    $("toneStatus").textContent="Music generation is not supported in this browser. Add your own music file above instead.";
+    setStatus("Music tones not supported in this browser — add a music file instead.","err");
+  }
+  toneBusy=false;
+});
+$("tonePreviewBtn").addEventListener("click",function(){
+  if(!musicEl.src)return;
+  ensureAudioGraph();applyVolumes();
+  if(musicEl.paused){
+    var p=musicEl.play();if(p&&p.catch)p.catch(function(){});
+    this.textContent="■ Stop preview";
+  }else{
+    musicEl.pause();this.textContent="▶ Preview music";
+  }
+});
+musicEl.addEventListener("pause",function(){
+  var b=$("tonePreviewBtn");if(b)b.textContent="▶ Preview music";
+});
+/* smooth slow-mo, photo motion, chroma presets */
+toggleWire("smoothSlowToggle",function(on){
+  state.smoothSlow=on;resetSmoothFrame();markDirty();
+  setStatus(on?"Smooth motion blend on — slow-mo will look smoother in preview and export.":
+    "Smooth motion blend off.","ok");
+});
+$("smoothSlowBtn").addEventListener("click",function(){
+  var c=selectedClip();
+  if(!c||c.kind!=="video"){
+    setStatus("Select a video clip first, then Smooth slow-mo.","err");return;
+  }
+  pushHistory();
+  c.speed=0.5;c.rampOn=false;
+  state.smoothSlow=true;resetSmoothFrame();
+  syncAllUI();markDirty();
+  setStatus("Smooth slow-mo: selected clip at 0.5× with frame-blend smoothing. Use 0.25× above for even slower.","ok");
+});
+$("photoZoomSeg").addEventListener("click",function(e){
+  var btn=e.target.closest("[data-photozoom]");if(!btn)return;
+  var mode=btn.getAttribute("data-photozoom");
+  var targets=state.clips.filter(function(c){return c.kind==="photo"});
+  var sel=selectedClip();
+  if(sel&&sel.kind==="photo")targets=[sel];
+  if(!targets.length){
+    setStatus("Add a photo first, then pick a photo motion. Photos become video clips on the timeline.","err");
+    return;
+  }
+  pushHistory();
+  targets.forEach(function(c){
+    c.effect="none";
+    if(mode==="none"){c.kfOn=false;c.zoom=false}
+    else{
+      c.kfOn=true;c.zoom=false;
+      if(mode==="in"){c.kfZoom0=100;c.kfZoom1=135;c.kfPanX1=0;c.kfPanY1=0}
+      if(mode==="out"){c.kfZoom0=135;c.kfZoom1=100;c.kfPanX1=0;c.kfPanY1=0}
+      if(mode==="panl"){c.kfZoom0=118;c.kfZoom1=118;c.kfPanX1=-16;c.kfPanY1=0}
+      if(mode==="panr"){c.kfZoom0=118;c.kfZoom1=118;c.kfPanX1=16;c.kfPanY1=0}
+    }
+  });
+  syncAllUI();markDirty();
+  setStatus("Photo motion applied ("+btn.textContent.trim()+") to "+
+    targets.length+" photo(s). Press Play — it exports as video.","ok");
+});
+function chromaPreset(hex,label){
+  var c=selectedClip()||target();
+  pushHistory();
+  c.chromaColor=hex;c.chromaOn=true;
+  syncAllUI();markDirty();
+  setStatus(label+" chroma key on. Pick your new background colour, adjust Key strength for clean edges.","ok");
+}
+$("chromaGreenBtn").addEventListener("click",function(){chromaPreset("#00b140","Green screen")});
+$("chromaBlueBtn").addEventListener("click",function(){chromaPreset("#0047bb","Blue screen")});
+$("chromaPickBtn").addEventListener("click",function(){
+  chromaPickArmed=!chromaPickArmed;brushArmed=false;stage.style.touchAction="";
+  this.setAttribute("aria-pressed",chromaPickArmed?"true":"false");
+  syncCreatorUI();
+  setStatus(chromaPickArmed?
+    "Tap the background colour in the preview to remove it.":
+    "Colour pick cancelled.","ok");
 });
 
 /* ---------- pro tools: templates, chroma, mask, blend, keyframes, ramp ---------- */
@@ -3851,6 +5383,7 @@ function syncSoundUI(){
   setToggle("musicOnToggle",state.musicOn);
   setToggle("musicLoopToggle",state.musicLoop);
   $("voiceVolume").value=state.voiceVolume;$("voiceVolumeOut").textContent=state.voiceVolume+"%";
+  if($("ttsMuteToggle"))setToggle("ttsMuteToggle",!!state.origMuted);
   applyVolumes();
 }
 $("muteBtn").addEventListener("click",function(){
@@ -4105,15 +5638,24 @@ function applyPrompt(raw){
   if(has("mute","no sound","silent","remove sound")){
     state.origMuted=true;done.push("Original sound muted");
   }
-  if(has("caption","subtitle")){
+  if(has("caption","subtitle","translate","translation")){
     state.captionsOn=true;state.subOn=true;state.subBurn=true;
-    if(has("malayalam")&&has("english"))state.subLang="both";
+    var pair=null;
+    if(has("malayalam")&&has("hindi"))pair=["ml","hi"];
+    else if(has("malayalam")&&has("arabic"))pair=["ml","ar"];
+    else if(has("malayalam")&&has("tamil"))pair=["ml","ta"];
+    else if(has("english")&&has("malayalam")&&has("to malayalam"))pair=["en","ml"];
+    else if(has("malayalam")&&has("english"))pair=["ml","en"];
+    if(pair){state.trFrom=pair[0];state.trTo=pair[1];state.subLang="both"}
     else if(has("malayalam"))state.subLang="ml";
+    else if(has("hindi"))state.subLang="hi";
+    else if(has("arabic"))state.subLang="ar";
+    else if(has("tamil"))state.subLang="ta";
     else if(has("english"))state.subLang="en";
     if(has("subtitle centre","subtitle center","centre subtitle","center subtitle"))state.subPos="center";
-    done.push("Subtitles on ("+(state.subLang==="both"?"English + Malayalam":
-      state.subLang==="ml"?"Malayalam":"English")+", burned into export)"+
-      (state.subtitles.length?"":" — add lines in the Subtitles section"));
+    done.push("Subtitles on ("+subLangLabel()+", burned into export)"+
+      (state.subtitles.length?" — tap Translate in Captions to translate the lines":
+        " — add lines in Captions, then Translate"));
   }
   if(has("green screen","chroma","background removal","remove background")){
     applyLookToAll({chromaOn:true});done.push("Chroma key background removal on (pick key colour in Pro tools)");
@@ -4444,7 +5986,10 @@ function startExport(){
       "Done! Tap Save to Photos, then choose Save Video — it goes into your iPhone Photos.":
       "Done! Your "+exportLabelUsed+" video ("+exportDimsUsed.w+" × "+exportDimsUsed.h+") is downloading. If download did not start, tap the button above.";
     if(state.subOn&&state.subBurn&&state.subtitles.length)
-      note+=" Subtitles ("+(state.subLang==="both"?"English + Malayalam":state.subLang==="ml"?"Malayalam":"English")+") are burned into this export.";
+      note+=" Subtitles ("+subLangLabel()+") are burned into this export.";
+    if(state.ttsOn&&!voiceEl.src)
+      note+=" Note: the spoken translated voice is preview-only in this browser and is not inside this file (record it into the export from Captions on desktop Chrome).";
+    note+=" No watermark.";
     if(exportExt==="webm")note+=" .webm plays on most phones/computers; if Instagram upload fails, export in Safari to get .mp4.";
     if(wantsAudio&&!exportHasAudio)note+=" Sound could not be captured in this browser, so this export is silent — try Chrome / latest Safari for sound.";
     if(!ctxFilterOK)note+=" This browser could not bake filters into the video — use Chrome or latest Safari for full filters.";
@@ -4642,7 +6187,12 @@ var TOOLS=[
  ["Transitions · fade","edit"],["AI Prompt Edit","ai"],["Reference style match","ai"],
  ["Filters","filters"],["Effects","effects"],["Adjust brightness / colour","effects"],
  ["Text overlays","text"],["Stickers","overlay"],["Pro tools · mask · chroma key","overlay"],
- ["Subtitles · English / Malayalam","captions"],["Auto captions","captions"],
+ ["Subtitles · Translate Malayalam to English / Hindi / Arabic / Tamil","captions"],
+ ["Auto captions Malayalam","captions"],["Translated voice · text-to-speech","captions"],
+ ["Auto remove silence","overlay"],["Face blur & object brush","overlay"],
+ ["Thumbnail maker","overlay"],["Viral title & hashtags","overlay"],
+ ["Background music tones library","audio"],["Green screen chroma key","overlay"],
+ ["Smooth slow motion","edit"],["Photo to video zoom","edit"],
  ["Music & voiceover","audio"],["Project save / load","export"],["Export video · quality","export"]
 ];
 function renderSearch(q){
@@ -4952,6 +6502,7 @@ function syncAllUI(){
   setToggle("autosaveToggle",state.autosave!==false);
   syncSubUI();
   syncProUI();
+  if(typeof syncCreatorUI==="function")syncCreatorUI();
   renderTimeline();
   syncClipUI();
   renderTextList();syncTextUI();

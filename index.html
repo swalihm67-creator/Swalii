@@ -56,6 +56,10 @@
     radial-gradient(120% 90% at 20% 0%,#2c3550 0%,transparent 55%),
     radial-gradient(120% 90% at 90% 100%,#3d2c50 0%,transparent 55%),
     linear-gradient(160deg,#171b26,#0d0f14)}
+  .native-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none}
+  .recovery{margin:0 auto 10px;max-width:560px;padding:13px 15px;border-radius:14px;background:#12262b;border:1px solid #1d4b54;
+    font-size:14px;line-height:1.55;font-weight:700}
+  .recovery b{color:var(--accent)}
   .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:12px;text-align:center;padding:24px}
   .empty .ring{width:76px;height:76px;border-radius:50%;border:2px dashed #4a5265;
@@ -546,8 +550,9 @@
 <main class="layout">
 
   <section class="stage-wrap" aria-label="Preview">
+    <div class="recovery" id="recoveryBox" role="status" hidden></div>
     <div class="stage" id="stage">
-      <canvas id="canvas" width="405" height="720"></canvas>
+      <canvas id="canvas" width="304" height="540"></canvas>
       <div class="empty" id="emptyState">
         <div class="ring" aria-hidden="true">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="9.5" r="1.6"/></svg>
@@ -1465,7 +1470,7 @@
       <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>6 · Export</h2>
       <p class="hint">Export plays your edit once and records it. A 30-second edit takes about 30 seconds.</p>
       <p class="field-label" style="margin-top:0">Download quality · AI UHD</p>
-      <p class="hint">1080p is fastest and best for most reels. 2K / 4K / 8K (AI UHD) upscale your edit — slower and bigger file.</p>
+      <p class="hint">1080p is fastest and best for most reels. Preview is light 540p on phone (native video when no effect) so editing stays smooth; export renders full quality. 2K / 4K / 8K upscale — slower, bigger, can crash a phone.</p>
       <div class="seg" id="qualitySeg" role="group" aria-label="Export quality">
         <button type="button" data-q="540" aria-pressed="false">Standard</button>
         <button type="button" data-q="720" aria-pressed="false">720p</button>
@@ -1685,8 +1690,8 @@ function subLineTexts(line,mode){
 }
 var clipPool={};           // id -> clip (keeps elements for undo)
 var pendingClipSettings={};// fileName -> [meta,...] from loaded project
-var musicEl=new Audio(); musicEl.preload="auto"; musicEl.playsInline=true;
-var voiceEl=new Audio(); voiceEl.preload="auto"; voiceEl.playsInline=true;
+var musicEl=new Audio(); musicEl.preload="metadata"; musicEl.playsInline=true;
+var voiceEl=new Audio(); voiceEl.preload="metadata"; voiceEl.playsInline=true;
 var musicUrl=null,voiceUrl=null,musicFile=null;
 
 var ctxFilterOK=(function(){try{ctx.filter="brightness(1.1)";return ctx.filter!=="none"&&ctx.filter!==""}catch(e){return false}})();
@@ -1696,12 +1701,16 @@ ctx.filter="none";
 function fmt(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+(s<10?"0":"")+s}
 function fmt1(t){if(!isFinite(t)||t<0)t=0;var m=Math.floor(t/60),s=t%60;return m+":"+(s<10?"0":"")+s.toFixed(1)}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+var IS_PHONE=!!(window.matchMedia&&matchMedia("(max-width:1023px)").matches);
+function srcW(c){return (c.kind==="video"?(c.el&&c.el.videoWidth):(c.el&&(c.el.naturalWidth||c.el.width)))||c.srcW||0}
+function srcH(c){return (c.kind==="video"?(c.el&&c.el.videoHeight):(c.el&&(c.el.naturalHeight||c.el.height)))||c.srcH||0}
+function mb(bytes){return (bytes/1048576).toFixed(bytes>104857600?0:1)+" MB"}
 var toastTimer=0;
 function setStatus(msg,kind){var b=$("statusBox");b.textContent=msg;b.className="status show"+(kind?" "+kind:"");
   var t=$("toast");if(t){t.textContent=msg;t.className="toast"+(kind?" "+kind:"");t.hidden=false;
     clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true},4200)}}
 function clearStatus(){$("statusBox").className="status"}
-function markDirty(){state.dirty=true;wakeLoop()}
+function markDirty(){state.dirty=true;wakeLoop();if(typeof scheduleAutosave==="function")scheduleAutosave()}
 
 /* ---------- export quality (720p … 8K) ---------- */
 var QUALITY={
@@ -1719,14 +1728,17 @@ function dimsFor(q,ratio){
   return{w:w-(w%2),h:h-(h%2)};
 }
 function exportDims(){return dimsFor(state.quality,state.ratio)}
-function previewDims(){var d=dimsFor(720,state.ratio),m=Math.max(d.w,d.h);
-  if(m>720){var k=720/m;d={w:Math.round(d.w*k),h:Math.round(d.h*k)}}
-  return{w:d.w-(d.w%2),h:d.h-(d.h%2)}}
+function previewDims(){
+  /* phone preview capped at 540p long edge: far less memory + smooth playback.
+     Export still renders at the full chosen quality. */
+  var cap=IS_PHONE?540:720;
+  var parts=String(state.ratio||"9:16").split(":").map(Number),rw=parts[0]||9,rh=parts[1]||16,w,h;
+  if(rw<=rh){h=cap;w=Math.round(cap*rw/rh)}else{w=cap;h=Math.round(cap*rh/rw)}
+  return{w:Math.max(2,w-(w%2)),h:Math.max(2,h-(h%2))}}
 function biggestSource(){
   var best=null;
   state.clips.forEach(function(c){
-    var w=c.kind==="video"?c.el.videoWidth:c.el.naturalWidth;
-    var h=c.kind==="video"?c.el.videoHeight:c.el.naturalHeight;
+    var w=srcW(c),h=srcH(c);
     if(w&&h&&(!best||w*h>best.w*best.h))best={w:w,h:h};
   });
   return best;
@@ -1738,7 +1750,7 @@ function updateQualityUI(){
   var q=state.quality,qi=qualityInfo(q),d=exportDims(),pd=previewDims();
   var html="Export size: <b>"+d.w+" × "+d.h+"</b> · "+qi.label+" ("+state.ratio+")";
   if(pd.w!==d.w||pd.h!==d.h)
-    html+="<br>Preview stays at "+pd.w+" × "+pd.h+" for smooth editing — the full "+qi.label+" size renders during export.";
+    html+="<br>Preview stays at "+pd.w+" × "+pd.h+(IS_PHONE?" (540p phone preview, native video when no effect)":"")+" for smooth editing — the full "+qi.label+" size renders during export.";
   var src=biggestSource();
   if(src){
     html+="<br>Your biggest clip is "+src.w+" × "+src.h+".";
@@ -1844,6 +1856,7 @@ function serialize(){
     subBg:state.subBg,subPos:state.subPos,subBold:state.subBold,
     beats:state.beats,beatFx:state.beatFx,noiseReduction:state.noiseReduction,autosave:state.autosave,smoothSlow:state.smoothSlow,
     origMuted:state.origMuted,origVolume:state.origVolume,
+    musicName:state.musicName,voiceName:state.voiceName,
     musicVolume:state.musicVolume,musicOn:state.musicOn,musicLoop:state.musicLoop,
     voiceVolume:state.voiceVolume,voiceStart:state.voiceStart,defaults:state.defaults
   });
@@ -1852,7 +1865,31 @@ var history=[],redoStack=[],preSnapshot=null;
 function pushHistory(snap){
   snap=snap||serialize();
   if(history.length&&history[history.length-1]===snap)return;
-  history.push(snap);if(history.length>40)history.shift();redoStack.length=0;syncUndoBtns();
+  history.push(snap);if(history.length>18)history.shift();redoStack.length=0;syncUndoBtns();pruneClipPool();
+}
+/* free decoders + blob URLs for clips no longer in timeline or undo history */
+function pruneClipPool(){
+  try{
+    var keep={},snaps=history.concat(redoStack);if(preSnapshot)snaps.push(preSnapshot);
+    state.clips.forEach(function(c){keep[c.id]=1});
+    snaps.forEach(function(j){var m=String(j).match(/"id":"([^"]+)"/g)||[];
+      m.forEach(function(x){keep[x.slice(6,-1)]=1})});
+    var keptEls=[],keptUrls={};
+    Object.keys(clipPool).forEach(function(id){
+      if(keep[id]){var c=clipPool[id];keptEls.push(c.el);if(c.url)keptUrls[c.url]=1}
+    });
+    Object.keys(clipPool).forEach(function(id){
+      if(keep[id])return;
+      var c=clipPool[id];delete clipPool[id];
+      if(c.el&&keptEls.indexOf(c.el)===-1){
+        if(c.el.parentNode)c.el.parentNode.removeChild(c.el);
+        if(c.kind==="video"){try{c.el.pause();c.el.removeAttribute("src");c.el.load()}catch(e){}}
+      }
+      if(c.url&&c.url.indexOf("blob:")===0&&!keptUrls[c.url]&&
+         (typeof musicUrl==="undefined"||musicUrl!==c.url))URL.revokeObjectURL(c.url);
+      c.file=null;c.poster=null;
+    });
+  }catch(e){}
 }
 function applySnapshot(json,fromProject){
   var s;try{s=JSON.parse(json)}catch(e){return false}
@@ -1860,11 +1897,21 @@ function applySnapshot(json,fromProject){
     // match clip settings by file name; queue the rest for when files are added
     pendingClipSettings={};
     var used={};
-    (s.clips||[]).forEach(function(m){
+    var wasEmpty=!state.clips.length;
+    (s.clips||[]).forEach(function(m,order){
+      m._order=order;
+      if(m.kind==="scene"&&wasEmpty){
+        var sc=makeClip("scene",m.fileName||"Animated scene","",document.createElement("canvas"),0,null);
+        CLIP_FIELDS.forEach(function(k){if(k!=="id"&&m[k]!==undefined)sc[k]=m[k]});
+        sc._order=order;state.clips.push(sc);used[sc.id]=1;return;
+      }
       var match=state.clips.filter(function(c){return c.fileName===m.fileName&&!used[c.id]})[0];
-      if(match){used[match.id]=1;CLIP_FIELDS.forEach(function(k){if(k!=="id"&&k!=="kind"&&m[k]!==undefined)match[k]=m[k]})}
+      if(match){used[match.id]=1;match._order=order;
+        CLIP_FIELDS.forEach(function(k){if(k!=="id"&&k!=="kind"&&m[k]!==undefined)match[k]=m[k]})}
       else{(pendingClipSettings[m.fileName]=pendingClipSettings[m.fileName]||[]).push(m)}
     });
+    if(wasEmpty&&state.clips.length)
+      state.clips.sort(function(a,b){return (a._order||0)-(b._order||0)});
   }else{
     state.clips=(s.clips||[]).map(function(m){
       var c=clipPool[m.id];if(!c)return null;
@@ -1878,7 +1925,7 @@ function applySnapshot(json,fromProject){
    "subtitles","selectedSubId","subLang","trFrom","trTo","trKeepEdited","ttsOn","ttsVolume",
    "subOn","subBurn","subSize","subColor","subBg","subPos","subBold",
    "beats","beatFx","noiseReduction","autosave","smoothSlow",
-   "musicVolume","musicOn","musicLoop","voiceVolume","voiceStart","defaults","playhead"]
+   "musicName","voiceName","musicVolume","musicOn","musicLoop","voiceVolume","voiceStart","defaults","playhead"]
    .forEach(function(k){if(s[k]!==undefined)state[k]=(k==="defaults")?Object.assign(defaultLook(),s[k]):s[k]});
   if((!state.subtitles||!state.subtitles.length)&&state.captions&&state.captions.trim()){
     var legacyLines=state.captions.split("\n").map(function(l){return l.trim()}).filter(Boolean);
@@ -1895,6 +1942,7 @@ function applySnapshot(json,fromProject){
     LANG_CODES.forEach(function(c){if(typeof line[c]!=="string")line[c]=""});
   });
   state.playhead=clamp(state.playhead||0,0,totalDur());
+  if(!selectedClip()&&state.clips.length)state.selectedId=state.clips[0].id;
   syncAllUI();markDirty();
   return true;
 }
@@ -2080,8 +2128,7 @@ function drawScene(c,local,alpha){
 function drawClip(c,local,alpha){
   var W=canvas.width,H=canvas.height;
   if(c.kind==="scene"){drawScene(c,local,alpha);return}
-  var sw=c.kind==="video"?c.el.videoWidth:c.el.naturalWidth;
-  var sh=c.kind==="video"?c.el.videoHeight:c.el.naturalHeight;
+  var sw=srcW(c),sh=srcH(c);
   if(!sw||!sh)return;
   c._chromaCache=null;
   var dur=Math.max(0.05,clipDur(c));
@@ -2516,9 +2563,67 @@ function drawBlurRegions(clip){
   });
   ctx.filter="none";
 }
+/* ---------- native video preview ----------
+   When the active clip needs no canvas work (no filter/effect/text/subtitle/
+   sticker/blur/transition), show the clip's own <video> element in the stage:
+   hardware decode, zero canvas copying = smooth + low memory on iPhone.
+   Canvas is used only when an effect/overlay/export actually needs it. */
+var nativeEl=null;
+function clipNeedsCanvas(c){
+  if(!c||c.kind!=="video")return true;
+  if(c.filter&&c.filter!=="normal")return true;
+  if(c.effect&&c.effect!=="none")return true;
+  if(c.brightness!==100||c.contrast!==100||c.saturation!==100||c.hdrEnhance)return true;
+  if(c.rotation||c.flipH||c.flipV||c.chromaOn||(c.mask&&c.mask!=="none"))return true;
+  if(c.blend&&c.blend!=="normal")return true;
+  if(c.kfOn||c.panX||c.panY||c.stabilise)return true;
+  if(c.blurRegions&&c.blurRegions.length)return true;
+  if(c.fit!=="fill")return true; /* fit/blur-bg/colour-bg need canvas compositing */
+  return false;
+}
+function canNativePreview(){
+  if(state.exporting||state.guides||state.smoothSlow||state.beatFx)return false;
+  if(state.fadeIn||state.fadeOut)return false;
+  if(state.stickers.length)return false;
+  if(state.texts.some(function(t){return t.text.trim()}))return false;
+  if(state.subOn&&state.subtitles.length)return false;
+  if(state.captionsOn&&state.captions.trim()&&!state.subtitles.length)return false;
+  var act=activeAt(state.playhead);
+  if(act.length!==1)return false;
+  return !clipNeedsCanvas(act[0].clip);
+}
+function updateNativePreview(forceCanvas){
+  var want=!forceCanvas&&canNativePreview();
+  var act=want?activeAt(state.playhead):[];
+  var el=act.length?act[0].clip.el:null;
+  if(want&&el){
+    if(nativeEl!==el){
+      if(nativeEl&&nativeEl.parentNode)nativeEl.parentNode.removeChild(nativeEl);
+      nativeEl=el;
+      el.className="native-preview";
+      if(act[0].clip.poster)el.poster=act[0].clip.poster;
+      el.setAttribute("playsinline","");el.setAttribute("webkit-playsinline","");
+      el.removeAttribute("controls");
+      stage.insertBefore(el,canvas.nextSibling);
+    }
+    canvas.style.visibility="hidden";
+    return true;
+  }
+  if(nativeEl){
+    if(nativeEl.parentNode)nativeEl.parentNode.removeChild(nativeEl);
+    nativeEl=null;
+  }
+  canvas.style.visibility="";
+  return false;
+}
 var prevFrame=document.createElement("canvas"),prevFrameReady=false;
 function resetSmoothFrame(){prevFrameReady=false}
-function draw(){
+function draw(forceCanvas){
+  if(updateNativePreview(forceCanvas)){
+    var subN=activeSubtitle(state.playhead);
+    if(typeof syncSubHighlight==="function")syncSubHighlight(subN?subN.id:null);
+    return;
+  }
   var W=canvas.width,H=canvas.height,t=state.playhead,total=totalDur();
   ctx.save();ctx.filter="none";ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);ctx.restore();
   var act=activeAt(t);
@@ -2651,12 +2756,16 @@ function applyVolumes(){
   var vv=state.voiceVolume/100;
   if(audioGraphOK){
     origGain.gain.value=ov;musicGain.gain.value=mv;voiceGain.gain.value=vv;
-    state.clips.forEach(function(c){if(c.kind==="video"){c.el.volume=1;c.el.muted=false}});
+    var seenV={};
+    state.clips.forEach(function(c){if(c.kind==="video"&&!seenV[c.url]){seenV[c.url]=1;c.el.volume=1;c.el.muted=false}});
     musicEl.volume=1;musicEl.muted=false;voiceEl.volume=1;voiceEl.muted=false;
   }else{
-    var act=activeAt(state.playhead).map(function(a){return a.clip.id});
+    var actEls=activeAt(state.playhead).map(function(a){return a.clip.el});
+    var seenV2=[];
     state.clips.forEach(function(c){
-      if(c.kind==="video"){c.el.volume=clamp(ov,0,1);c.el.muted=state.origMuted||act.indexOf(c.id)===-1}
+      if(c.kind!=="video"||seenV2.indexOf(c.el)!==-1)return;
+      seenV2.push(c.el);
+      c.el.volume=clamp(ov,0,1);c.el.muted=state.origMuted||actEls.indexOf(c.el)===-1;
     });
     musicEl.volume=clamp(mv,0,1);musicEl.muted=!state.musicOn;
     voiceEl.volume=clamp(vv,0,1);
@@ -2671,26 +2780,78 @@ function syncTrack(el,expected,shouldPlay){
     if(el.paused){var p=el.play();if(p&&p.catch)p.catch(function(){})}
   }else if(!el.paused)el.pause();
 }
+/* keep at most the active + next source loaded; unload other decoders so
+   iPhone Safari does not run out of memory with many clips/pieces */
+function ensureClipLoaded(c,seekTo){
+  if(!c||c.kind!=="video"||!c.url)return;
+  var el=c.el;
+  if(!el.getAttribute("src")){
+    el.preload="metadata";el.src=c.url;
+    el._pendingSeek=seekTo;
+    try{el.load()}catch(e){}
+  }
+}
+function unloadClipEl(c){
+  var el=c.el;
+  if(nativeEl===el)return;
+  if(el.getAttribute("src")){
+    try{el.pause();el.removeAttribute("src");el.load()}catch(e){}
+  }
+}
+var lastLoadedKey="";
+function manageLoadedSources(act,next){
+  var keepEls=[];
+  if(act)keepEls.push(act.clip.el);
+  if(next&&next.clip.el!== (act&&act.clip.el))keepEls.push(next.clip.el);
+  var key=keepEls.map(function(e){return e._srcKey||""}).join("|");
+  if(key===lastLoadedKey&&act&&act.clip.el.getAttribute("src"))return;
+  lastLoadedKey=key;
+  var seen=[];
+  state.clips.forEach(function(c){
+    if(c.kind!=="video"||seen.indexOf(c.el)!==-1)return;
+    seen.push(c.el);
+    if(keepEls.indexOf(c.el)===-1)unloadClipEl(c);
+  });
+}
 function syncMedia(){
-  var t=state.playhead,starts=clipStarts(),actIds={};
-  activeAt(t).forEach(function(a){actIds[a.clip.id]=a});
+  var t=state.playhead,starts=clipStarts();
+  var actList=activeAt(t);
+  var act=actList.length?actList[actList.length-1]:null;
+  /* next clip (for transition / gapless cut), only preloaded near the cut */
+  var next=null;
+  for(var ni=0;ni<state.clips.length;ni++){
+    if(starts[ni]>t+0.01){next={clip:state.clips[ni],index:ni,start:starts[ni]};break}
+  }
+  var preloadNext=next&&(state.playing||state.exporting)&&
+    (next.start-t<2.5||fadeLen()>0);
+  if(act)ensureClipLoaded(act.clip,act.clip.trimStart+sourceOffset(act.clip,act.local));
+  if(preloadNext)ensureClipLoaded(next.clip,next.clip.trimStart);
+  manageLoadedSources(act,preloadNext?next:null);
+  /* control each unique video element once (split pieces share one element) */
+  var seen=[];
   state.clips.forEach(function(c,i){
-    if(c.kind!=="video")return;
-    var a=actIds[c.id];
+    if(c.kind!=="video"||seen.indexOf(c.el)!==-1)return;
+    seen.push(c.el);
+    var a=null;
+    actList.forEach(function(x){if(x.clip.el===c.el)a=x});
     if(a){
-      var expected=c.trimStart+sourceOffset(c,a.local);
+      var clip=a.clip,expected=clip.trimStart+sourceOffset(clip,a.local);
       var thresh=state.playing?0.45:0.08;
-      if(Math.abs(c.el.currentTime-expected)>thresh){
-        try{c.el.currentTime=clamp(expected,0,c.duration||expected)}catch(e){}
+      /* throttle seeks while scrubbing: native preview stays smooth */
+      var now=performance.now();
+      var scrubHold=state.seeking&&!state.playing&&c.el._lastSeekAt&&now-c.el._lastSeekAt<90;
+      if(!scrubHold&&Math.abs(c.el.currentTime-expected)>thresh&&c.el.readyState>=1){
+        try{c.el.currentTime=clamp(expected,0,clip.duration||expected);c.el._lastSeekAt=now}catch(e){}
       }
-      try{c.el.playbackRate=clamp(effSpeed(c,a.local),0.1,4)}catch(e){}
+      try{c.el.playbackRate=clamp(effSpeed(clip,a.local),0.1,4)}catch(e){}
+      if(c.el.preload!=="auto")c.el.preload="auto";
       if(state.playing&&c.el.paused){var p=c.el.play();if(p&&p.catch)p.catch(function(){})}
       if(!state.playing&&!c.el.paused)c.el.pause();
     }else{
       if(!c.el.paused)c.el.pause();
-      // pre-seek next clip so its first frame is ready for transition
-      if(state.playing&&starts[i]>t&&starts[i]-t<1.2&&Math.abs(c.el.currentTime-c.trimStart)>0.1){
-        try{c.el.currentTime=c.trimStart}catch(e){}
+      if(preloadNext&&next.clip.el===c.el&&c.el.readyState>=1&&
+         Math.abs(c.el.currentTime-next.clip.trimStart)>0.1){
+        try{c.el.currentTime=next.clip.trimStart}catch(e){}
       }
     }
   });
@@ -2745,7 +2906,7 @@ $("playBtn").addEventListener("click",togglePlay);
 $("seek").addEventListener("input",function(){
   state.seeking=true;
   state.playhead=totalDur()*this.value/1000;
-  updateTransport(true);markDirty();
+  updateTransport(true);syncMedia();markDirty();
 });
 $("seek").addEventListener("change",function(){state.seeking=false;syncMedia();markDirty();
   if(typeof ttsReset==="function")ttsReset()});
@@ -2772,8 +2933,8 @@ function loop(ts){
   /* preview capped at 30fps; export records at 30fps too */
   if(state.dirty&&(state.exporting||ts-lastDrawAt>=32)){
     lastDrawAt=ts;
-    if(active||state.seeking)syncMedia();
-    draw();state.dirty=false;
+    syncMedia(); /* cheap: deduped, max 2 decoders; reloads active clip if unloaded */
+    draw();state.dirty=false; /* native preview: draw() is a no-op */
     if(state.clips.length)updateTransport();
     if(state.exporting)updateExportProgress();
   }
@@ -2801,6 +2962,7 @@ function makeClip(kind,fileName,url,el,duration,file){
   if(q&&q.length){
     var m=q.shift();
     CLIP_FIELDS.forEach(function(k){if(k!=="id"&&k!=="kind"&&k!=="fileName"&&m[k]!==undefined)c[k]=m[k]});
+    if(m._order!=null)c._order=m._order;
   }
   c.blurRegions=(c.blurRegions||[]).map(function(r){return Object.assign({},r)});
   clipPool[c.id]=c;
@@ -2809,13 +2971,18 @@ function makeClip(kind,fileName,url,el,duration,file){
 function loadVideoEl(url){
   return new Promise(function(resolve,reject){
     var v=document.createElement("video");
-    v.playsInline=true;v.setAttribute("webkit-playsinline","");v.preload="auto";v.src=url;
+    v.playsInline=true;v.setAttribute("webkit-playsinline","");
+    v.preload="metadata"; /* metadata only: no full buffering of every clip */
+    v._srcKey=url;v.src=url;
     var done=false;
     v.addEventListener("loadedmetadata",function(){if(!done){done=true;resolve(v)}});
     v.addEventListener("error",function(){if(!done){done=true;reject(new Error("video"))}});
     setTimeout(function(){if(!done){done=true;reject(new Error("timeout"))}},20000);
     v.addEventListener("seeked",markDirty);
     v.addEventListener("loadeddata",markDirty);
+    v.addEventListener("loadedmetadata",function(){
+      if(v._pendingSeek!=null){try{v.currentTime=v._pendingSeek}catch(e){}v._pendingSeek=null}
+    });
   });
 }
 function loadImageEl(url){
@@ -2826,30 +2993,80 @@ function loadImageEl(url){
     img.src=url;
   });
 }
+/* one small poster per source (shared by every split piece) instead of a
+   live <video> thumbnail per clip — that was a decoder per thumbnail */
+var posterCanvas=document.createElement("canvas");
+function capturePoster(source,w,h){
+  try{
+    if(!w||!h)return null;
+    var pw=144,ph=Math.max(40,Math.round(144*h/w));
+    posterCanvas.width=pw;posterCanvas.height=ph;
+    posterCanvas.getContext("2d").drawImage(source,0,0,pw,ph);
+    return posterCanvas.toDataURL("image/jpeg",0.62);
+  }catch(e){return null}
+}
+function videoPoster(v){
+  return new Promise(function(resolve){
+    var done=false;
+    function finish(){if(done)return;done=true;
+      resolve(capturePoster(v,v.videoWidth,v.videoHeight))}
+    if(v.readyState>=2){finish();return}
+    v.addEventListener("loadeddata",finish,{once:true});
+    setTimeout(finish,1400);
+    try{v.currentTime=Math.min(0.4,(v.duration||1)*0.1)}catch(e){}
+  });
+}
+function downscalePhoto(img){
+  var w=img.naturalWidth,h=img.naturalHeight,max=1920;
+  if(!w||Math.max(w,h)<=max)return img;
+  var k=max/Math.max(w,h);
+  var c=document.createElement("canvas");
+  c.width=Math.round(w*k);c.height=Math.round(h*k);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return c; /* 48MP photo held at 1920px: ~10x less memory, export still sharp */
+}
 async function addFiles(files){
   var list=Array.prototype.slice.call(files||[]);
   if(!list.length)return;
   pushHistory();
-  var wasEmpty=state.clips.length===0,added=[],failed=[];
+  var wasEmpty=state.clips.length===0,added=[],failed=[],warns=[];
+  var totalBytes=list.reduce(function(a,f){return a+(f.size||0)},0);
+  if(list.length>12)warns.push(list.length+" files at once is heavy on a phone — fewer, shorter clips edit smoother");
+  if(totalBytes>400*1048576)warns.push("these files total "+mb(totalBytes)+" — very large for phone editing");
   for(var i=0;i<list.length;i++){
     var file=list[i],url=URL.createObjectURL(file);
     try{
       if(/^video\//.test(file.type)){
         var v=await loadVideoEl(url);
-        added.push(makeClip("video",file.name||"Video",url,v,v.duration||0,file));
+        var clip=makeClip("video",file.name||"Video",url,v,v.duration||0,file);
+        clip.srcW=v.videoWidth;clip.srcH=v.videoHeight;clip.fileSize=file.size||0;
+        clip.poster=await videoPoster(v);
+        try{v.currentTime=clip.trimStart||0}catch(e){}
+        if(file.size>150*1048576)warns.push("\u201C"+file.name+"\u201D is "+mb(file.size)+" — trim it short or export 720p/1080p");
+        if(v.videoWidth>=3840||v.videoHeight>=3840)warns.push("\u201C"+file.name+"\u201D is 4K — preview is 540p for smoothness, export 1080p recommended on phone");
+        if((v.duration||0)>300)warns.push("\u201C"+file.name+"\u201D is "+fmt(v.duration)+" long — long clips are the main crash cause, trim first");
+        added.push(clip);
       }else if(/^image\//.test(file.type)){
         var img=await loadImageEl(url);
-        added.push(makeClip("photo",file.name||"Photo",url,img,0,file));
+        var el=downscalePhoto(img);
+        var pclip=makeClip("photo",file.name||"Photo",el===img?url:"",el,0,file);
+        pclip.srcW=img.naturalWidth;pclip.srcH=img.naturalHeight;pclip.fileSize=file.size||0;
+        pclip.poster=capturePoster(el,srcW(pclip),srcH(pclip));
+        if(el!==img)URL.revokeObjectURL(url);
+        added.push(pclip);
       }else failed.push(file.name);
     }catch(e){failed.push(file.name);URL.revokeObjectURL(url)}
   }
   if(added.length){
     state.clips=state.clips.concat(added);
+    if(wasEmpty&&added.some(function(c){return c._order!=null}))
+      state.clips.sort(function(a,b){return (a._order==null?999:a._order)-(b._order==null?999:b._order)});
     state.selectedId=added[0].id;
     if(wasEmpty)state.playhead=0;
     if(audioGraphOK)added.forEach(function(c){if(c.kind==="video")connectSource(c.el,origGain)});
     clearStatus();
-    setStatus(added.length+" clip"+(added.length>1?"s":"")+" added. Total length "+fmt(totalDur())+".","ok");
+    setStatus(added.length+" clip"+(added.length>1?"s":"")+" added. Total length "+fmt(totalDur())+"."+
+      (warns.length?" ⚠ "+warns.join("; ")+".":""),warns.length?"err":"ok");
   }
   if(failed.length){
     setStatus("Could not open: "+failed.join(", ")+". Try MP4 video / JPG photo, or Safari / Chrome. iPhone HEIC: share as JPG first.","err");
@@ -2885,12 +3102,11 @@ function renderTimeline(){
     if(c.kind==="scene"){
       var sc=SCENES[c.sceneType]||SCENES.cinematic;
       thumb.style.background="linear-gradient(160deg,"+sc.sky[0]+","+sc.sky[1]+","+sc.near+")";
-    }else if(c.kind==="video"){
-      var tv=document.createElement("video");
-      tv.muted=true;tv.playsInline=true;tv.preload="metadata";tv.src=c.url;
-      thumb.appendChild(tv);
+    }else if(c.poster){
+      var ti=document.createElement("img");ti.src=c.poster;ti.alt="";
+      ti.loading="lazy";ti.decoding="async";thumb.appendChild(ti);
     }else{
-      var ti=document.createElement("img");ti.src=c.url;ti.alt="";thumb.appendChild(ti);
+      thumb.style.background="linear-gradient(160deg,#243447,#101820)";
     }
     var badge=document.createElement("span");badge.className="badge";
     badge.textContent=(i+1)+" · "+(c.kind==="video"?"Video":c.kind==="scene"?"Scene":"Photo");
@@ -2922,6 +3138,7 @@ function renderTimeline(){
     list.appendChild(card);
   });
   $("totalDurLabel").textContent=state.clips.length?("Total "+fmt(totalDur())):"";
+  if(state.clips.length&&$("recoveryBox"))$("recoveryBox").hidden=true;
   $("emptyState").hidden=state.clips.length>0;
   $("playBtn").disabled=!state.clips.length;
   $("seek").disabled=!state.clips.length;
@@ -2959,35 +3176,15 @@ function moveClip(id,dir){
   renderTimeline();markDirty();
 }
 function fastClone(c){
-  var el;
-  if(c.kind==="video"){
-    el=document.createElement("video");
-    el.playsInline=true;el.setAttribute("webkit-playsinline","");
-    el.preload="metadata";el.src=c.url;
-    el.addEventListener("seeked",markDirty);
-    el.addEventListener("loadeddata",markDirty);
-  }else if(c.kind==="scene"){
-    el=document.createElement("canvas");
-  }else{
-    el=new Image();el.src=c.url;
-  }
-  var copy=Object.assign({},c,{id:newId(),el:el});
+  /* split/copy shares the SAME video element + poster: one decoder per
+     source file no matter how many pieces. This is the main crash fix. */
+  var copy=Object.assign({},c,{id:newId()});
   copy.blurRegions=(c.blurRegions||[]).map(function(r){return Object.assign({},r)});
   delete copy._fsKey;delete copy._fsVal;copy._chromaCache=null;
   clipPool[copy.id]=copy;
-  if(audioGraphOK&&copy.kind==="video")connectSource(copy.el,origGain);
   return copy;
 }
-async function cloneClip(c){
-  var el;
-  if(c.kind==="video"){el=await loadVideoEl(c.url)}
-  else{el=await loadImageEl(c.url)}
-  var copy=Object.assign({},c,{id:newId(),el:el});
-  copy.blurRegions=(c.blurRegions||[]).map(function(r){return Object.assign({},r)});
-  clipPool[copy.id]=copy;
-  if(audioGraphOK&&copy.kind==="video")connectSource(copy.el,origGain);
-  return copy;
-}
+async function cloneClip(c){return fastClone(c)}
 async function duplicateClip(id){
   var c=state.clips.filter(function(x){return x.id===id})[0];if(!c)return;
   pushHistory();
@@ -3001,7 +3198,8 @@ function deleteClip(id){
   var i=state.clips.findIndex(function(c){return c.id===id});if(i<0)return;
   pushHistory();
   var removed=state.clips.splice(i,1)[0];
-  if(removed.kind==="video")removed.el.pause();
+  if(removed.kind==="video"&&!state.clips.some(function(c){return c.el===removed.el}))
+    removed.el.pause();
   if(state.selectedId===id){
     var next=state.clips[Math.min(i,state.clips.length-1)];
     state.selectedId=next?next.id:null;
@@ -3204,7 +3402,7 @@ function buildGalleries(){
   var fShown=0,fTotal=0;
   FILTER_LIST.forEach(function(item){
     if(filterCat!=="All"&&item[2]!==filterCat&&item[0]!=="normal")return;
-    fTotal++;if(!showAllFilters&&fShown>=12)return;fShown++;
+    fTotal++;if(!showAllFilters&&fShown>=(IS_PHONE?9:12))return;fShown++;
     var f=FILTERS[item[0]]||FILTERS.normal;
     var b=document.createElement("button");
     b.type="button";b.className="filter-btn";b.setAttribute("data-filter",item[0]);
@@ -3240,7 +3438,7 @@ function buildGalleries(){
   var eShown=0,eTotal=0;
   EFFECT_LIST.forEach(function(item){
     if(effectCat!=="All"&&item[2]!==effectCat&&item[0]!=="none")return;
-    eTotal++;if(!showAllEffects&&eShown>=12)return;eShown++;
+    eTotal++;if(!showAllEffects&&eShown>=(IS_PHONE?9:12))return;eShown++;
     var b=document.createElement("button");
     b.type="button";b.className="filter-btn fx-"+item[0];
     b.setAttribute("data-effect",item[0]);
@@ -4468,6 +4666,10 @@ $("silenceBtn").addEventListener("click",async function(){
     setStatus("This clip's file is not available in this session. Add the video again, then remove silence.","err");
     return;
   }
+  if(c.file.size>80*1048576){
+    setStatus("This clip is "+mb(c.file.size)+" — silence analysis would use too much phone memory and can crash the app. Trim it to a shorter piece first, then remove silence.","err");
+    return;
+  }
   var btn=this;btn.disabled=true;
   $("silenceStatus").textContent="Listening to the clip on your device…";
   try{
@@ -4475,7 +4677,7 @@ $("silenceBtn").addEventListener("click",async function(){
     var AC=window.AudioContext||window.webkitAudioContext;
     var decodeCtx=audioCtx||new AC();
     var buf=await c.file.arrayBuffer();
-    var audio=await decodeCtx.decodeAudioData(buf.slice(0));
+    var audio=await decodeCtx.decodeAudioData(buf);
     var data=audio.getChannelData(0),sr=audio.sampleRate;
     var win=Math.max(1,Math.floor(sr*0.05)),rms=[];
     for(var i=0;i+win<=data.length;i+=win){
@@ -4579,7 +4781,7 @@ $("faceBlurBtn").addEventListener("click",async function(){
     $("brushStatus").textContent="FaceDetector not available here — brush the faces manually (Brush button above).";
     return;
   }
-  pause();draw();
+  pause();draw(true);
   try{
     var detector=new window.FaceDetector({fastMode:false,maxDetectedFaces:10});
     var faces=await detector.detect(canvas);
@@ -4626,7 +4828,7 @@ stage.addEventListener("pointerdown",function(e){
   if(chromaPickArmed){
     e.preventDefault();
     var pos=stagePos(e);
-    draw();
+    draw(true);
     try{
       var px=clamp(Math.floor(pos.x*canvas.width),0,canvas.width-1);
       var py=clamp(Math.floor(pos.y*canvas.height),0,canvas.height-1);
@@ -4665,7 +4867,7 @@ $("thumbBtn").addEventListener("click",function(){
     setStatus("Add a video/photo first, move to the best frame, then Make thumbnail.","err");
     return;
   }
-  pause();draw();
+  pause();draw(true);
   var dims=dimsFor(1080,state.ratio);
   var tc=document.createElement("canvas");
   tc.width=dims.w;tc.height=dims.h;
@@ -4735,7 +4937,7 @@ $("thumbSaveBtn").addEventListener("click",async function(){
     try{await navigator.share({files:[file],title:"Swalii thumbnail"});return}
     catch(e){if(e&&e.name==="AbortError")return}
   }
-  triggerDownload(thumbUrl,"swalii-thumbnail.png");
+  triggerDownload(thumbUrl,"swalii-thumbnail.png",true);
   setStatus("Thumbnail downloading (PNG, no watermark).","ok");
 });
 /* viral title + hashtags */
@@ -5078,8 +5280,10 @@ $("templateGrid").addEventListener("click",function(e){
 /* freeze frame */
 $("freezeBtn").addEventListener("click",async function(){
   if(!state.clips.length){setStatus("Add a video first, move to the frame you want, then Freeze.","err");return}
-  pause();draw();
-  var url=canvas.toDataURL("image/png");
+  pause();draw(true);
+  var blob=await new Promise(function(r){canvas.toBlob(r,"image/png")});
+  if(!blob){setStatus("Freeze frame could not be created in this browser.","err");return}
+  var url=URL.createObjectURL(blob);
   try{
     var img=await loadImageEl(url);
     pushHistory();
@@ -5108,8 +5312,7 @@ $("reframeBtn").addEventListener("click",async function(){
       return;
     }
     var box=faces[0].boundingBox;
-    var sw=c.kind==="video"?c.el.videoWidth:c.el.naturalWidth;
-    var sh=c.kind==="video"?c.el.videoHeight:c.el.naturalHeight;
+    var sw=srcW(c),sh=srcH(c);
     var cx=(box.x+box.width/2)/sw,cy=(box.y+box.height/2)/sh;
     pushHistory();
     c.fit="fill";
@@ -5146,13 +5349,17 @@ $("beatBtn").addEventListener("click",async function(){
     $("beatStatus").textContent="Add a music file first (Sound section), or select a video clip you uploaded in this session, then Detect beats.";
     setStatus("Add music first, then Detect beats.","err");return;
   }
+  if(file.size>80*1048576){
+    $("beatStatus").textContent="That file is "+mb(file.size)+" — beat analysis would use too much phone memory. Use a music MP3 (small file) instead of a big video.";
+    setStatus("File too large for beat analysis on phone. Add an MP3 music file.","err");return;
+  }
   $("beatStatus").textContent="Analysing audio on your device…";
   try{
     ensureAudioGraph();
     var AC=window.AudioContext||window.webkitAudioContext;
     var decodeCtx=audioCtx||new AC();
     var buf=await file.arrayBuffer();
-    var audio=await decodeCtx.decodeAudioData(buf.slice(0));
+    var audio=await decodeCtx.decodeAudioData(buf);
     var data=audio.getChannelData(0),sr=audio.sampleRate;
     var win=Math.floor(sr*0.05),energies=[];
     for(var i=0;i+win<data.length;i+=win){
@@ -5326,6 +5533,7 @@ $("refInput").addEventListener("change",async function(){
     });
     $("refApplyBtn").disabled=false;
     applyRefPreset(state.refPreset,"Reference");
+    try{v.pause();v.removeAttribute("src");v.load()}catch(e2){}
   }catch(e){
     $("refName").textContent="Reference video could not be analysed in this browser. Try an MP4 file, or describe the style below.";
     setStatus("Reference analysis failed. Try MP4, or use the description box.","err");
@@ -5361,8 +5569,28 @@ toggleWire("autosaveToggle",function(on){
   setStatus(on?"Autosave on: settings save inside the app on this device as you edit.":
     "Autosave off. Use Save in app when you want.","ok");
 });
-var lastAutosaveJson="";
+var lastAutosaveJson="",autosaveTimer=0;
+function autosaveNow(){
+  if(!state.autosave||state.exporting)return;
+  var has=state.clips.length||state.subtitles.length||
+    state.texts.some(function(t){return t.text.trim()});
+  if(!has)return;
+  var json=serialize();
+  if(json===lastAutosaveJson)return;
+  lastAutosaveJson=json;
+  if(typeof saveInApp==="function")saveInApp(true);
+}
+function scheduleAutosave(){
+  if(state.playing||state.exporting||document.hidden)return;
+  clearTimeout(autosaveTimer);
+  autosaveTimer=setTimeout(autosaveNow,1600);
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)autosaveNow(); /* crash / app-switch: settings already saved */
+});
+window.addEventListener("pagehide",autosaveNow);
 setInterval(function(){
+  if(document.hidden)return; /* no background work */
   if(!state.autosave||state.exporting)return;
   var hasContent=state.clips.length||state.subtitles.length||
     state.texts.some(function(t){return t.text.trim()});
@@ -5777,6 +6005,19 @@ function loadInApp(auto){
     if(applySnapshot(raw,true)){
       var when="";try{when=new Date(JSON.parse(raw).savedAt).toLocaleString()}catch(e){}
       inAppInfo("Saved in app"+(when?" · "+when:"")+" · settings only, on this device/browser.");
+      var savedClips=[];try{savedClips=JSON.parse(raw).clips||[]}catch(e){}
+      var needFiles=savedClips.filter(function(c){return c.kind!=="scene"});
+      if(auto&&needFiles.length&&!state.clips.length){
+        var box=$("recoveryBox");
+        if(box){
+          box.hidden=false;
+          box.innerHTML="<b>Recovered your last edit</b> ("+savedClips.length+
+            " clip piece(s), trims, filters, text & subtitles saved"+(when?" · "+when:"")+
+            "). Re-add the same file(s) to continue exactly where you left off: <b></b>";
+          box.querySelector("b:last-child").textContent=
+            needFiles.map(function(c){return c.fileName}).filter(function(v,i,a){return a.indexOf(v)===i}).join(", ");
+        }
+      }
       setStatus(auto?"Saved settings loaded from inside the app. Add your clips to continue.":
         "Project settings loaded from inside the app. Add any missing clips — settings match by file name.","ok");
       return true;
@@ -5794,9 +6035,11 @@ $("deleteInAppBtn").addEventListener("click",function(){
 });
 
 /* ---------- project save / load (settings file) ---------- */
-function triggerDownload(url,name){
+function triggerDownload(url,name,keep){
   var a=document.createElement("a");a.href=url;a.download=name;
   document.body.appendChild(a);a.click();a.remove();
+  if(!keep&&url&&url.indexOf("blob:")===0)
+    setTimeout(function(){URL.revokeObjectURL(url)},30000);
 }
 $("saveProjectBtn").addEventListener("click",function(){
   var data=JSON.parse(serialize());
@@ -5826,14 +6069,14 @@ $("saveFrameBtn").addEventListener("click",function(){
   if(state.exporting){setStatus("Wait for the export to finish, then save a frame.","err");return}
   var d=exportDims(),label=qualityInfo(state.quality).label;
   if(!setCanvasToExportSize()){
-    applyCanvasSize();draw();
+    applyCanvasSize();draw(true);
     setStatus(label+" frame ("+d.w+" × "+d.h+") is too big for this browser/device. Choose a lower download quality and try again.","err");
     return;
   }
-  draw();
+  draw(true);
   try{
     canvas.toBlob(function(blob){
-      applyCanvasSize();draw();
+      applyCanvasSize();draw(true);
       if(!blob){
         setStatus("Could not save the "+label+" frame ("+d.w+" × "+d.h+") in this browser — it may be too big for this device. Choose a lower download quality and try again.","err");
         return;
@@ -5842,7 +6085,7 @@ $("saveFrameBtn").addEventListener("click",function(){
       setStatus("Photo frame saved as PNG at "+label+" ("+d.w+" × "+d.h+", "+(blob.size/1048576).toFixed(1)+" MB).","ok");
     },"image/png");
   }catch(e){
-    applyCanvasSize();draw();
+    applyCanvasSize();draw(true);
     setStatus("Could not save the "+label+" frame in this browser. Choose a lower download quality and try again.","err");
   }
 });
@@ -5891,8 +6134,19 @@ function exportFailMessage(label,d){
   return label+" export ("+d.w+" × "+d.h+") failed in this browser/device — it may be too heavy to record here. "+
     "Your edits are safe. Try a lower quality (4K or 1080p recommended), a shorter edit, or Chrome on a Mac/computer plugged into power.";
 }
+var heavyExportArmed=0;
 function startExport(){
   if(state.exporting)return;
+  if(IS_PHONE&&state.quality>=2160&&Date.now()-heavyExportArmed>15000){
+    heavyExportArmed=Date.now();
+    setStatus("⚠ "+qualityInfo(state.quality).label+" export on a phone is the main crash cause (memory). 1080p is recommended and looks the same on Instagram. Tap Export again within 15 seconds only if you really want "+qualityInfo(state.quality).label+".","err");
+    setTab("export");return;
+  }
+  if(totalDur()>240&&Date.now()-heavyExportArmed>15000){
+    heavyExportArmed=Date.now();
+    setStatus("⚠ This edit is "+fmt(totalDur())+" long. Export records in real time and holds the file in memory — long exports can crash Safari. Tap Export again within 15 seconds to continue anyway, or split into shorter parts.","err");
+    setTab("export");return;
+  }
   if(!state.clips.length){
     setStatus("First add videos or photos, then tap Export.","err");
     stage.scrollIntoView({behavior:"smooth",block:"center"});return;
@@ -5911,15 +6165,15 @@ function startExport(){
   exportLabelUsed=qualityInfo(state.quality).label;
   exportFailed=false;
   if(!setCanvasToExportSize()){
-    applyCanvasSize();draw();
+    applyCanvasSize();draw(true);
     setStatus(exportFailMessage(exportLabelUsed,exportDimsUsed),"err");
     return;
   }
-  draw();
+  draw(true);
   var stream;
   try{stream=canvas.captureStream(30)}
   catch(e){
-    applyCanvasSize();draw();
+    applyCanvasSize();draw(true);
     setStatus(exportFailMessage(exportLabelUsed,exportDimsUsed),"err");return;
   }
 
@@ -5945,7 +6199,7 @@ function startExport(){
     }catch(e){recorder=null}
   }
   if(!recorder){
-    applyCanvasSize();draw();
+    applyCanvasSize();draw(true);
     setStatus(exportFailMessage(exportLabelUsed,exportDimsUsed),"err");return;
   }
   state.recorder=recorder;state.exportCancel=false;
@@ -5957,7 +6211,7 @@ function startExport(){
   recorder.onstop=function(){
     state.exporting=false;setExportingUI(false);
     applyCanvasSize();
-    pause();draw();
+    pause();draw(true);
     if(exportFailed){
       setStatus(exportFailMessage(exportLabelUsed,exportDimsUsed),"err");return;
     }
@@ -5968,6 +6222,8 @@ function startExport(){
     if(!blob.size){
       setStatus("Export finished but the file is empty. "+exportFailMessage(exportLabelUsed,exportDimsUsed),"err");return;
     }
+    if(lastExportUrl)URL.revokeObjectURL(lastExportUrl);
+    exportChunks=[]; /* free recorded chunks once blob is made */
     var url=URL.createObjectURL(blob),name="swalii-edit-"+exportLabelUsed.toLowerCase()+"."+exportExt;
     lastExportFile=null;
     try{lastExportFile=new File([blob],name,{type:exportMime||blob.type})}catch(e){}
@@ -6002,12 +6258,12 @@ function startExport(){
   $("exportTitle").textContent="Exporting "+exportLabelUsed+" ("+exportDimsUsed.w+" × "+exportDimsUsed.h+")…";
   $("exportProgress").style.width="0%";
   updateExportProgress();
-  state.playhead=0;syncMedia();draw();
+  state.playhead=0;syncMedia();draw(true);
   // let first clip seek settle, then record in real time
   setTimeout(function(){
     if(!state.exporting)return;
     try{
-      draw();recorder.start(250);play();
+      draw(true);recorder.start(250);play();
     }catch(e){
       exportFailed=true;
       state.exporting=false;setExportingUI(false);
@@ -6018,7 +6274,7 @@ function startExport(){
 }
 function finishExport(){
   if(!state.exporting)return;
-  state.playing=false;syncMedia();draw();
+  state.playing=false;syncMedia();draw(true);
   setTimeout(function(){
     if(state.recorder&&state.recorder.state!=="inactive"){
       try{state.recorder.stop()}catch(e){}
@@ -6248,7 +6504,7 @@ function renderTracks(){
   }
   /* clips */
   clipTrack.innerHTML="";textTrack.innerHTML="";fxTrack.innerHTML="";
-  var starts=clipStarts(),many=state.clips.length>14;
+  var starts=clipStarts(),many=state.clips.length>24;
   if(!state.clips.length){
     clipTrack.innerHTML='<div class="tracks-empty">No clips yet — tap ＋ Add</div>';
   }
@@ -6260,13 +6516,10 @@ function renderTracks(){
       if(c.kind==="scene"){
         var sc2=SCENES[c.sceneType]||SCENES.cinematic;
         b.style.background="linear-gradient(140deg,"+sc2.sky[0]+","+sc2.sky[1]+","+sc2.near+")";
-      }else if(c.kind==="photo"){var im=document.createElement("img");im.src=c.url;im.alt="";b.appendChild(im)}
-      else{
-        var tv=document.createElement("video");
-        tv.muted=true;tv.playsInline=true;tv.preload="metadata";tv.src=c.url;
-        tv.addEventListener("loadedmetadata",function(){try{tv.currentTime=Math.min(c.trimStart+0.1,tv.duration||0)}catch(e){}});
-        b.appendChild(tv);
-      }
+      }else if(c.poster){
+        var im=document.createElement("img");im.src=c.poster;im.alt="";
+        im.loading="lazy";im.decoding="async";b.appendChild(im);
+      }else b.style.background="linear-gradient(140deg,#243447,#101820)";
     }
     var lab=document.createElement("span");lab.className="cb-label";
     lab.textContent=(i+1)+(c.speed!==1?" · "+c.speed+"×":"")+" · "+fmt1(d);
@@ -6361,13 +6614,13 @@ function renderWaveBars(){
       e.preventDefault();return;
     }
     if(e.target.closest("button"))return;
-    drag={type:"seek"};
-    state.playhead=timeAt(e);updateTransport(true);markDirty();
+    drag={type:"seek"};state.seeking=true;
+    state.playhead=timeAt(e);updateTransport(true);syncMedia();markDirty();
   });
   window.addEventListener("pointermove",function(e){
     if(!drag)return;
     if(drag.type==="seek"){
-      state.playhead=timeAt(e);updateTransport(true);markDirty();
+      state.playhead=timeAt(e);updateTransport(true);syncMedia();markDirty();
     }else{
       var c=drag.clip,dt=(e.clientX-drag.x)/trackPps;
       if(c.kind==="video"){
@@ -6382,7 +6635,7 @@ function renderWaveBars(){
   });
   window.addEventListener("pointerup",function(){
     if(!drag)return;
-    if(drag.type==="seek")syncMedia();
+    if(drag.type==="seek"){state.seeking=false;syncMedia();markDirty()}
     if(drag.type==="trim"){syncAllUI();markDirty()}
     drag=null;
   });
@@ -6419,7 +6672,8 @@ function autoCut(sec){
   var targets=selectedClip()?[selectedClip()]:state.clips.slice();
   var totalPieces=state.clips.length;
   targets.forEach(function(c){totalPieces+=Math.floor(clipDur(c)/sec)});
-  if(totalPieces>90){setStatus("That would make too many pieces (over 90). Pick a longer cut time or a shorter clip.","err");return}
+  var pieceCap=IS_PHONE?60:90;
+  if(totalPieces>pieceCap){setStatus("That would make too many pieces (over "+pieceCap+" on this device — more pieces can crash the phone). Pick a longer cut time or a shorter clip.","err");return}
   pushHistory();pause();
   var made=0;
   targets.forEach(function(c){
@@ -6508,7 +6762,7 @@ function syncAllUI(){
   renderTextList();syncTextUI();
   renderStickerList();syncStickerUI();
   syncSoundUI();
-  updateTransport();
+  updateTransport(true);
   applyPreviewCssFilter();
   renderTracks();syncUndoBtns();
 }
